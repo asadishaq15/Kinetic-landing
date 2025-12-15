@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KINETIK - Discover Custom Products</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+/>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,800;1,800&family=Inter:wght@400&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #1a1a1a;
+            color: white;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(30, 30, 30, 0.9) 1px, transparent 1px),
+                             linear-gradient(90deg, rgba(30, 30, 30, 0.9) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        /* Noise overlay */
+        body::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
+            z-index: -1;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .header {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.35); 
+            backdrop-filter: blur(6px);     
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05); 
+            z-index: 1000;
+            padding: 20px 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            margin-top: 20px;
+        }
+
+        .logo-image {
+            display: block;
+            width: 240px;
+            height: auto;
+            object-fit: contain;
+            image-rendering: -webkit-optimize-contrast;
+        }
+
+        /* Main content container */
+        .main-container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 50px 20px;
+        }
+
+        /* Page title */
+        .page-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 40px;
+            line-height: 28.23px;
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        /* Categories/Filter buttons */
+        .category-filters {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 60px;
+        }
+
+        .category-button {
+            padding: 12px 25px;
+            background-color: #333;
+            border-radius: 30px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+        }
+
+        .category-button.active {
+            background-color: #f8971d;
+            color: #000;
+        }
+
+        .category-button:hover:not(.active) {
+            background-color: #444;
+        }
+
+        /* Product grid */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 80px;
+        }
+
+        .product-card {
+            background-color: #222;
+            border-radius: 5px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            height: 350px;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .product-card.highlighted {
+    box-shadow: none;
+    border: none;
+    position: relative;
+}
+
+/* Update the hover effect for all product cards */
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    position: relative;
+}
+
+/* Add a new hover effect with the slim highlight border */
+.product-card:hover::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    border: 2px solid #21e786;
+    border-radius: 5px;
+    pointer-events: none;
+}
+
+/* Remove the current ::before pseudo-element styling */
+.product-card.highlighted::before {
+    display: none;
+}
+
+        .product-canvas-container {
+            width: 100%;
+            height: 280px;
+        }
+
+        .product-info {
+            padding: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .product-name {
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        /* PHOTO GRID STYLING */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-auto-rows: 200px;
+            gap: 10px;
+            margin-bottom: 80px;
+        }
+        
+        .photo-grid-item {
+            position: relative;
+            overflow: hidden;
+            background-color: #2a2a2a;
+        }
+        
+        .photo-grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .photo-grid-item:hover img {
+            transform: scale(1.05);
+        }
+        
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.7) 100%);
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+        }
+        
+        .grid-text {
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        
+        /* Overlay styling for KINETIK branding */
+        .grid-kinetik-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 2;
+            font-weight: bold;
+        }
+        
+        .grid-kinetik-subtitle {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Testimonials section */
+        .testimonials-section {
+            margin-top: 100px;
+            margin-bottom: 120px;
+            position: relative;
+            min-height: 700px;  /* Increased height */
+            overflow: hidden;
+        }
+
+        .testimonials-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 40px;
+            line-height: 28.23px;
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .testimonials-carousel-container {
+            position: relative;
+            width: 100%;
+            padding: 40px 0;
+        }
+        
+        .testimonials-carousel {
+            display: flex;
+            transition: transform 0.5s ease;
+            margin-left: 50px;
+            padding-bottom: 40px; /* Space for controls */
+        }
+
+        .testimonial-card {
+  background: rgba(20, 20, 20, 0.85); /* darker than before */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  border-radius: 8px;
+  padding: 30px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 380px;
+  margin-right: 30px;
+  flex-shrink: 0;
+
+  box-shadow: 
+    0 10px 30px rgba(0, 0, 0, 0.6);
+
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+        .testimonial-card.active {
+            opacity: 1;
+        }
+        
+        .testimonial-card.inactive {
+            opacity: 0.5;
+        }
+
+        .testimonial-text {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .testimonial-rating {
+            color: #f8971d;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+        }
+
+        .testimonial-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 15px;
+        }
+
+        .testimonial-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .testimonial-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .testimonial-position {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .carousel-controls {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .carousel-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .carousel-dot.active {
+            background-color: #f8971d;
+        }
+        
+        .carousel-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: background-color 0.3s ease;
+        }
+        
+        .carousel-arrow:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .carousel-prev {
+            left: 10px;
+        }
+        
+        .carousel-next {
+            right: 10px;
+        }
+
+        .decoration-item {
+            position: absolute;
+            z-index: -1;
+        }
+
+        .decoration-item-left {
+            top: 50%;
+            left: -50px;
+            transform: translateY(-50%);
+        }
+
+        .decoration-item-right {
+            top: 50%;
+            right: -50px;
+            transform: translateY(-50%);
+        }
+
+        .decoration-item-bottom {
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* Contact Form Section */
+        .contact-section {
+            display: flex;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 80px;
+            min-height: 600px;
+        }
+        
+        .contact-form-container {
+            flex: 1;
+            padding: 50px;
+        }
+        
+        .contact-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .contact-subtitle {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+            max-width: 400px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: rgba(50, 50, 50, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+        }
+        
+        textarea.form-input {
+            resize: vertical;
+            min-height: 120px;
+        }
+        .icon {
+            width: 38px;
+            height: 38px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+
+            cursor: pointer;
+            transition: all 0.25s ease;
+            }
+
+        
+        .file-upload {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+        
+        .file-upload-text {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .file-upload input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .upload-icon {
+            font-size: 18px;
+        }
+        
+        .contact-submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #333;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .contact-submit-btn:hover {
+            background-color: #444;
+        }
+        
+        .model-preview-container {
+            flex: 1;
+            position: relative;
+            background-color: rgba(20, 20, 20, 0.6);
+            min-height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .model-canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* Footer Styles */
+.footer {
+    background: #1a1a1a;
+    color: white;
+    padding: 40px 20px 20px;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.footer-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+    margin-bottom: 30px;
+}
+
+.footer-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.footer-logo {
+    font-size: 48px;
+    font-weight: 400;
+    letter-spacing: 2px;
+}
+
+.footer-social {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.follow-text, .chat-text {
+    font-size: 14px;
+    color: #888;
+}
+
+.social-icons, .chat-icons {
+    display: flex;
+    gap: 15px;
+}
+
+.social-icon, .chat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #333;
+    color: white;
+    text-decoration: none;
+    transition: background-color 0.3s ease;
+}
+
+.social-icon:hover, .chat-icon:hover {
+    background-color: #444;
+}
+
+.footer-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+}
+
+.footer-logo-right {
+    width: 100px;
+    height: 100px;
+}
+
+.get-started-logo {
+    width: 100%;
+    height: auto;
+}
+
+.footer-copyright {
+    text-align: center;
+    font-size: 14px;
+    color: #888;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Marquee styles for photo grid */
+.marquee-section {
+    margin-bottom: 80px;
+    overflow: hidden;
+}
+
+.marquee {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 200px;
+    margin-bottom: 10px;
+}
+
+.marquee-left .marquee-content {
+    animation: marquee-left 30s linear infinite;
+}
+
+.marquee-right .marquee-content {
+    animation: marquee-right 30s linear infinite;
+}
+
+.marquee-content {
+    display: flex;
+    width: fit-content;
+}
+
+.marquee-item {
+    position: relative;
+    overflow: hidden;
+    min-width: 300px;
+    height: 200px;
+    margin-right: 10px;
+    background-color: #2a2a2a;
+}
+
+.marquee-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.marquee-item:hover img {
+    transform: scale(1.05);
+}
+
+.grid-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.7) 100%);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+}
+
+.grid-kinetik-overlay {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: white;
+    z-index: 2;
+    font-weight: bold;
+}
+
+@keyframes marquee-left {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+@keyframes marquee-right {
+    0% { transform: translateX(-50%); }
+    100% { transform: translateX(0); }
+}
+
+/* Media queries for the footer and marquee */
+@media (max-width: 992px) {
+    .footer-container {
+        flex-direction: column;
+        gap: 30px;
+        text-align: center;
+    }
+    
+    .footer-brand {
+        align-items: center;
+    }
+    
+    .marquee-item {
+        min-width: 250px;
+    }
+}
+
+@media (max-width: 576px) {
+    .footer-logo {
+        font-size: 36px;
+    }
+    
+    .marquee-item {
+        min-width: 200px;
+    }
+}
+        /* Media queries for responsiveness */
+        @media (max-width: 1200px) {
+            .product-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .photo-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .product-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .testimonial-card {
+                width: 320px;
+            }
+            
+            .photo-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .contact-section {
+                flex-direction: column;
+            }
+            
+            .contact-form-container, .model-preview-container {
+                width: 100%;
+            }
+            
+            .decoration-item {
+                display: none;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .product-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .category-button {
+                font-size: 12px;
+                padding: 8px 16px;
+            }
+            
+            .page-title, .testimonials-title {
+                font-size: 30px;
+            }
+            
+            .testimonial-card {
+                width: 280px;
+            }
+            
+            .photo-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <img src="kinetic_logo.png" alt="KINETIK logo" class="logo-image" loading="lazy" />
+        </div>
+    </header>
+    
+    <main class="main-container">
+        <h1 class="page-title">Discover Custom Products</h1>
+        
+        <!-- Categories/Filter buttons -->
+        <div class="category-filters">
+            <div class="category-button active">All Categories</div>
+            <div class="category-button">Running</div>
+            <div class="category-button">Cycling</div>
+            <div class="category-button">Apparel</div>
+            <div class="category-button">Sport</div>
+            <div class="category-button">Music</div>
+        </div>
+        
+        <!-- Product Grid -->
+        <div class="product-grid">
+            <!-- Products will be dynamically generated -->
+            <!-- First row -->
+            <div class="product-card highlighted">
+                <div class="product-canvas-container" id="product-canvas-1"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-2"></div>
+                <div class="product-info">
+                    <div class="product-name">MVP Crew</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-3"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-4"></div>
+                <div class="product-info">
+                    <div class="product-name">Tail SKELATON</div>
+                </div>
+            </div>
+            
+            <!-- Second row -->
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-5"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-6"></div>
+                <div class="product-info">
+                    <div class="product-name">MVP Crew</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-7"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-8"></div>
+                <div class="product-info">
+                    <div class="product-name">Tail SKELATON</div>
+                </div>
+            </div>
+            
+            <!-- Third row -->
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-9"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-10"></div>
+                <div class="product-info">
+                    <div class="product-name">MVP Crew</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-11"></div>
+                <div class="product-info">
+                    <div class="product-name">Red SKELATON</div>
+                </div>
+            </div>
+            
+            <div class="product-card">
+                <div class="product-canvas-container" id="product-canvas-12"></div>
+                <div class="product-info">
+                    <div class="product-name">Tail SKELATON</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="marquee-section">
+            <div class="marquee marquee-left">
+                <div class="marquee-content">
+                    <!-- First row images (moving left) -->
+                    <div class="marquee-item">
+                        <div class="grid-kinetik-overlay">
+                            <div>KINETIK</div>
+                            <div class="grid-kinetik-subtitle">Support all ambitions.</div>
+                        </div>
+                        <img src="image2.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image8.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image3.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image4.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image5.png" alt="Fashion photo">
+                    </div>
+                    <!-- Duplicated for seamless scrolling -->
+                    <div class="marquee-item">
+                        <div class="grid-kinetik-overlay">
+                            <div>KINETIK</div>
+                            <div class="grid-kinetik-subtitle">Support all ambitions.</div>
+                        </div>
+                        <img src="image2.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image8.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image3.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image4.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image5.png" alt="Fashion photo">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="marquee marquee-right">
+                <div class="marquee-content">
+                    <!-- Second row images (moving right) -->
+                    <div class="marquee-item">
+                        <img src="image6.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image7.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <div class="grid-overlay">
+                            <div class="grid-text">BLACK</div>
+                            <div class="grid-text">FRIDAY</div>
+                        </div>
+                        <img src="image1.png" alt="Black Friday promotion">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image5.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image2.png" alt="Fashion photo">
+                    </div>
+                    <!-- Duplicated for seamless scrolling -->
+                    <div class="marquee-item">
+                        <img src="image6.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image7.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <div class="grid-overlay">
+                            <div class="grid-text">BLACK</div>
+                            <div class="grid-text">FRIDAY</div>
+                        </div>
+                        <img src="image1.png" alt="Black Friday promotion">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image5.png" alt="Fashion photo">
+                    </div>
+                    <div class="marquee-item">
+                        <img src="image2.png" alt="Fashion photo">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        
+        <!-- Testimonials Section -->
+        <section class="testimonials-section">
+            <h2 class="testimonials-title">What Our Client Says About You</h2>
+            
+            <!-- Decorative elements -->
+            <img src="img-left.png" alt="" class="decoration-item decoration-item-left" />
+            <img src="img-right.png" alt="" class="decoration-item decoration-item-right" />
+            <img src="img-bottom.png" alt="" class="decoration-item decoration-item-bottom" />
+            
+            <div class="testimonials-carousel-container">
+                <!-- Carousel navigation -->
+                <div class="carousel-arrow carousel-prev">&#8592;</div>
+                <div class="carousel-arrow carousel-next">&#8594;</div>
+                
+                <div class="testimonials-carousel" id="testimonials-carousel">
+                    <div class="testimonial-card active" data-index="0">
+                        <div>
+                            <div class="testimonial-text">
+                                "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
+                            </div>
+                            <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">
+                                <img src="avatar1.jpg" alt="Testimonial avatar" />
+                            </div>
+                            <div>
+                                <div class="testimonial-name">Williams</div>
+                                <div class="testimonial-position">Lead designer</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card inactive" data-index="1">
+                        <div>
+                            <div class="testimonial-text">
+                                "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
+                            </div>
+                            <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">
+                                <img src="avatar2.jpg" alt="Testimonial avatar" />
+                            </div>
+                            <div>
+                                <div class="testimonial-name">Jane Copper</div>
+                                <div class="testimonial-position">Lead designer</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card inactive" data-index="2">
+                        <div>
+                            <div class="testimonial-text">
+                                "I love this site so much! I simply want to imagine and just beaut for Everything is great! Thanks for making this awesome so much."
+                            </div>
+                            <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">
+                                <img src="avatar3.jpg" alt="Testimonial avatar" />
+                            </div>
+                            <div>
+                                <div class="testimonial-name">Emily</div>
+                                <div class="testimonial-position">Designer</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card inactive" data-index="3">
+                        <div>
+                            <div class="testimonial-text">
+                                "The customization options are incredible. I've ordered multiple items and the quality never disappoints. Highly recommended!"
+                            </div>
+                            <div class="testimonial-rating">★ ★ ★ ★ ★</div>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">
+                                <img src="avatar4.jpg" alt="Testimonial avatar" />
+                            </div>
+                            <div>
+                                <div class="testimonial-name">Michael</div>
+                                <div class="testimonial-position">Product Manager</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="testimonial-card inactive" data-index="4">
+                        <div>
+                            <div class="testimonial-text">
+                                "The 3D preview feature is a game-changer. Being able to see my design from all angles before ordering gives me confidence in my purchase."
+                            </div>
+                            <div class="testimonial-rating">★ ★ ★ ★ ★</div>
+                        </div>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">
+                                <img src="avatar5.jpg" alt="Testimonial avatar" />
+                            </div>
+                            <div>
+                                <div class="testimonial-name">Sarah</div>
+                                <div class="testimonial-position">Graphic Designer</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="carousel-controls">
+                    <div class="carousel-dot active" data-index="0"></div>
+                    <div class="carousel-dot" data-index="1"></div>
+                    <div class="carousel-dot" data-index="2"></div>
+                    <div class="carousel-dot" data-index="3"></div>
+                    <div class="carousel-dot" data-index="4"></div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Contact Form Section -->
+        <section class="contact-section">
+            <div class="contact-form-container">
+                <div class="contact-title">Let's connect</div>
+                <div class="contact-subtitle">Let's align! Reach out and let the magic of collaboration illuminate our skies.</div>
+                
+                <form id="contact-form">
+                    <div class="form-group">
+                        <input type="text" class="form-input" id="name" placeholder="Name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="email" class="form-input" id="email" placeholder="Email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <input type="text" class="form-input" id="project-type" placeholder="Project Type" required>
+                    </div>
+                    
+                    <div class="file-upload">
+                        <div class="file-upload-text">
+                            <span class="upload-icon">↑</span>
+                            <span>Upload File</span>
+                        </div>
+                        <input type="file" id="file-upload">
+                    </div>
+                    
+                    <div class="form-group">
+                        <textarea class="form-input" id="message" placeholder="Message" rows="4" required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="contact-submit-btn">
+                        Send it to the moon <span>→</span>
+                    </button>
+                </form>
+            </div>
+            
+            <div class="model-preview-container">
+                <div class="model-canvas-container" id="contact-model-canvas"></div>
+            </div>
+        </section>
+        <!-- Footer section based on the attachment -->
+<footer class="footer">
+    <div class="footer-container">
+        <div class="footer-brand">
+            <div class="footer-logo">KINETIK</div>
+            <div class="footer-social">
+                <div class="follow-text">Follow us</div>
+                <div class="social-icons">
+                    <i class="fa-brands fa-facebook-f icon"></i>
+                    <i class="fa-brands fa-google-plus-g icon"></i>
+                    <i class="fa-brands fa-instagram icon"></i>
+                    <i class="fa-brands fa-youtube icon"></i>
+                  </div>
+                  
+            </div>
+        </div>
+        
+       <div class="social-icons">
+  <i class="fa-brands fa-whatsapp icon"></i>
+  <i class="fa-brands fa-telegram icon"></i>
+  <i class="fa-brands fa-whatsapp icon"></i>
+</div>
+        
+     
+    </div>
+    <div class="footer-copyright">
+        © 2025 — KINETIK
+    </div>
+</footer>
+    </main>
+
+    <script>
+        // Array to store scenes, cameras and renderers
+        let productScenes = [];
+        let productCameras = [];
+        let productRenderers = [];
+        let productModels = [];
+        let contactModelScene, contactModelCamera, contactModelRenderer, contactModel;
+
+        function init() {
+            // Initialize Three.js for each product card
+            for (let i = 1; i <= 12; i++) {
+                initProductModel(i);
+            }
+            
+            // Initialize contact form 3D model
+            initContactModel();
+
+            // Add event listeners for category buttons
+            const categoryButtons = document.querySelectorAll('.category-button');
+            categoryButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    categoryButtons.forEach(btn => btn.classList.remove('active'));
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                });
+            });
+            
+            // Initialize testimonial carousel
+            initTestimonialCarousel();
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+
+            // Start animation loop
+            animate();
+        }
+        
+        function initTestimonialCarousel() {
+            const carousel = document.getElementById('testimonials-carousel');
+            const cards = document.querySelectorAll('.testimonial-card');
+            const dots = document.querySelectorAll('.carousel-dot');
+            const prevBtn = document.querySelector('.carousel-prev');
+            const nextBtn = document.querySelector('.carousel-next');
+            
+            let currentIndex = 0;
+            const totalCards = cards.length;
+            
+            // Function to update carousel position
+            function updateCarousel() {
+    const card = cards[0];
+    const cardWidth = card.offsetWidth;
+    const spacing = parseInt(window.getComputedStyle(card).marginRight);
+
+    // Move carousel
+    const offset = -(currentIndex * (cardWidth + spacing));
+    carousel.style.transform = `translateX(${offset}px)`;
+
+    // How many cards fit in the container
+    const containerWidth = carousel.parentElement.offsetWidth;
+    const visibleCards = Math.round(containerWidth / (cardWidth + spacing));
+
+    // Center card index
+    const centerIndex = currentIndex + Math.floor(visibleCards / 2);
+
+    // Update active / inactive states
+    cards.forEach((card, index) => {
+        if (index === centerIndex) {
+            card.classList.add('active');
+            card.classList.remove('inactive');
+        } else {
+            card.classList.remove('active');
+            card.classList.add('inactive');
+        }
+    });
+
+    // Update dots (dot follows CENTER card)
+    dots.forEach((dot, index) => {
+        dot.classList.toggle('active', index === centerIndex);
+    });
+}
+
+            
+            // Event listener for dots
+            dots.forEach(dot => {
+    dot.addEventListener('click', function () {
+        const index = parseInt(this.getAttribute('data-index'));
+
+        const card = cards[0];
+        const spacing = parseInt(window.getComputedStyle(card).marginRight);
+        const containerWidth = carousel.parentElement.offsetWidth;
+        const visibleCards = Math.round(containerWidth / (card.offsetWidth + spacing));
+
+        currentIndex = Math.max(0, index - Math.floor(visibleCards / 2));
+        updateCarousel();
+    });
+});
+
+            
+            // Event listener for previous button
+            prevBtn.addEventListener('click', function() {
+                currentIndex = (currentIndex - 1 + totalCards) % totalCards;
+                updateCarousel();
+            });
+            
+            // Event listener for next button
+            nextBtn.addEventListener('click', function() {
+                currentIndex = (currentIndex + 1) % totalCards;
+                updateCarousel();
+            });
+            
+            // Auto-scroll carousel
+            let autoScrollInterval = setInterval(() => {
+                currentIndex = (currentIndex + 1) % totalCards;
+                updateCarousel();
+            }, 5000);
+            
+            // Pause auto-scroll on hover
+            carousel.addEventListener('mouseenter', () => {
+                clearInterval(autoScrollInterval);
+            });
+            
+            carousel.addEventListener('mouseleave', () => {
+                autoScrollInterval = setInterval(() => {
+                    currentIndex = (currentIndex + 1) % totalCards;
+                    updateCarousel();
+                }, 5000);
+            });
+            
+            // Initial setup
+            updateCarousel();
+        }
+
+        function initProductModel(index) {
+            // Create scene
+            const scene = new THREE.Scene();
+            productScenes.push(scene);
+
+            // Create camera
+            const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            camera.position.set(0, 0, 5);
+            productCameras.push(camera);
+
+            // Create renderer
+            const canvasContainer = document.getElementById(`product-canvas-${index}`);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            renderer.setClearColor(0x000000, 0);
+            canvasContainer.appendChild(renderer.domElement);
+            productRenderers.push(renderer);
+
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xcccccc, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+
+            const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.6);
+            fillLight.position.set(-1, -1, -1);
+            scene.add(fillLight);
+
+            // Load model
+            loadProductModel(scene, index);
+        }
+        
+        function initContactModel() {
+            // Create scene
+            contactModelScene = new THREE.Scene();
+
+            // Create camera
+            contactModelCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            contactModelCamera.position.set(0, 0, 5);
+
+            // Create renderer
+            const canvasContainer = document.getElementById('contact-model-canvas');
+            contactModelRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            contactModelRenderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            contactModelRenderer.setClearColor(0x000000, 0);
+            canvasContainer.appendChild(contactModelRenderer.domElement);
+
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xcccccc, 0.6);
+            contactModelScene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(1, 1, 1);
+            contactModelScene.add(directionalLight);
+
+            const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.6);
+            fillLight.position.set(-1, -1, -1);
+            contactModelScene.add(fillLight);
+
+            // Load model - use a special geometric pattern for the contact form model
+            loadContactModel();
+        }
+
+        function loadProductModel(scene, index) {
+            const loader = new THREE.GLTFLoader();
+            const dracoLoader = new THREE.DRACOLoader();
+            
+            dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+            loader.setDRACOLoader(dracoLoader);
+
+            loader.load(
+                'Men-XS.glb',  // Using the same model as placeholder
+                function(gltf) {
+                    const model = gltf.scene;
+                    
+                    // Random rotation for variety
+                    const randomRotationY = Math.random() * Math.PI * 2;
+                    model.rotation.set(0, randomRotationY, 0);
+                    
+                    // Scale
+                    const scale = 2.5;
+                    model.scale.set(scale, scale, scale);
+                    
+                    // Position
+                    model.position.set(0, -1.2, 0);
+                    
+                    // Apply different colors based on index
+                    applyProductColor(model, index);
+                    
+                    scene.add(model);
+                    productModels.push(model);
+                    
+                    // Position camera
+                    const box = new THREE.Box3().setFromObject(model);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = productCameras[index-1].fov * (Math.PI / 180);
+                    const cameraDistance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
+                    
+                    productCameras[index-1].position.set(center.x, center.y, center.z + cameraDistance);
+                    productCameras[index-1].lookAt(center);
+                },
+                function(xhr) {
+                    // Loading progress
+                    console.log((xhr.loaded / xhr.total * 100) + '% loaded');
+                },
+                function(error) {
+                    console.error('Error loading model:', error);
+                }
+            );
+        }
+        
+        function loadContactModel() {
+            const loader = new THREE.GLTFLoader();
+            const dracoLoader = new THREE.DRACOLoader();
+            
+            dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+            loader.setDRACOLoader(dracoLoader);
+
+            loader.load(
+                'Men-XS.glb',  // Using the same model as placeholder
+                function(gltf) {
+                    contactModel = gltf.scene;
+                    
+                    // Set initial rotation
+                    contactModel.rotation.set(0, Math.PI / 4, 0);
+                    
+                    // Scale
+                    const scale = 3;
+                    contactModel.scale.set(scale, scale, scale);
+                    
+                    // Position
+                    contactModel.position.set(0,-4, 0);
+                    
+                    // Apply geometric pattern to the contact model
+                    applyGeometricPattern(contactModel);
+                    
+                    contactModelScene.add(contactModel);
+                    
+                    // Position camera
+                    const box = new THREE.Box3().setFromObject(contactModel);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = contactModelCamera.fov * (Math.PI / 180);
+                    const cameraDistance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
+                    
+                    contactModelCamera.position.set(center.x, center.y, center.z + cameraDistance);
+                    contactModelCamera.lookAt(center);
+                    
+                    // Add orbit controls for the contact model
+                    const controls = new THREE.OrbitControls(contactModelCamera, contactModelRenderer.domElement);
+                    controls.enableZoom = false;
+                    controls.enablePan = false;
+                    controls.autoRotate = true;
+                    controls.autoRotateSpeed = 2;
+                    
+                    // Resize handler
+                    updateContactModelSize();
+                },
+                function(xhr) {
+                    // Loading progress
+                    console.log('Contact model: ' + (xhr.loaded / xhr.total * 100) + '% loaded');
+                },
+                function(error) {
+                    console.error('Error loading contact model:', error);
+                }
+            );
+        }
+        
+        function updateContactModelSize() {
+            const container = document.getElementById('contact-model-canvas');
+            if (container && contactModelCamera && contactModelRenderer) {
+                const aspect = container.clientWidth / container.clientHeight;
+                contactModelCamera.aspect = aspect;
+                contactModelCamera.updateProjectionMatrix();
+                contactModelRenderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+
+        function applyProductColor(model, index) {
+            // Different color patterns for products
+            const colorSchemes = [
+                0xffdd00,  // Yellow
+                0x33cc33,  // Green
+                0xff3333,  // Red
+                0x00ccff,  // Cyan
+                0xff9900,  // Orange
+                0x9933ff,  // Purple
+                0x00ff99,  // Mint
+                0xff66cc,  // Pink
+                0x666666,  // Gray
+                0x003366,  // Navy
+                0xcc6600,  // Brown
+                0x99cc00   // Lime
+            ];
+            
+            model.traverse(function(child) {
+                if (child.isMesh && child.material) {
+                    if (Array.isArray(child.material)) {
+                        child.material = child.material.map(mat => mat.clone());
+                        child.material.forEach(mat => {
+                            mat.color = new THREE.Color(colorSchemes[index % colorSchemes.length]);
+                        });
+                    } else {
+                        child.material = child.material.clone();
+                        child.material.color = new THREE.Color(colorSchemes[index % colorSchemes.length]);
+                    }
+                }
+            });
+        }
+        
+        function applyGeometricPattern(model) {
+            const textureLoader = new THREE.TextureLoader();
+            
+            // Create a canvas for the geometric pattern
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 512;
+            
+            // Fill background
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw geometric pattern
+            const patternSize = 40;
+            ctx.fillStyle = '#2be8f0';
+            
+            for (let x = 0; x < canvas.width; x += patternSize) {
+                for (let y = 0; y < canvas.height; y += patternSize) {
+                    // Randomize pattern
+                    const randomValue = Math.random();
+                    
+                    if (randomValue < 0.25) {
+                        // Triangle
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + patternSize, y);
+                        ctx.lineTo(x + patternSize/2, y + patternSize);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (randomValue < 0.5) {
+                        // Rectangle
+                        ctx.fillRect(x, y, patternSize/2, patternSize/2);
+                    } else if (randomValue < 0.75) {
+                        // Zigzag
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + patternSize/2, y + patternSize/2);
+                        ctx.lineTo(x, y + patternSize);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        // Circle
+                        ctx.beginPath();
+                        ctx.arc(x + patternSize/2, y + patternSize/2, patternSize/4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+            
+            // Create texture from canvas
+            const texture = new THREE.CanvasTexture(canvas);
+            
+            // Apply texture to model
+            model.traverse(function(child) {
+                if (child.isMesh && child.material) {
+                    if (Array.isArray(child.material)) {
+                        child.material = child.material.map(mat => mat.clone());
+                        child.material.forEach(mat => {
+                            mat.map = texture;
+                            mat.color = new THREE.Color(0xffffff); // Reset color to show texture
+                        });
+                    } else {
+                        child.material = child.material.clone();
+                        child.material.map = texture;
+                        child.material.color = new THREE.Color(0xffffff); // Reset color to show texture
+                    }
+                }
+            });
+        }
+
+        function onWindowResize() {
+            // Resize product models
+            for (let i = 0; i < productRenderers.length; i++) {
+                const container = document.getElementById(`product-canvas-${i+1}`);
+                
+                if (container && productCameras[i] && productRenderers[i]) {
+                    productCameras[i].aspect = container.clientWidth / container.clientHeight;
+                    productCameras[i].updateProjectionMatrix();
+                    productRenderers[i].setSize(container.clientWidth, container.clientHeight);
+                }
+            }
+            
+            // Resize contact model
+            updateContactModelSize();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Animate each product model with slow rotation
+            for (let i = 0; i < productModels.length; i++) {
+                if (productModels[i]) {
+                    productModels[i].rotation.y += 0.005; // Slow constant rotation
+                }
+                
+                if (productScenes[i] && productCameras[i] && productRenderers[i]) {
+                    productRenderers[i].render(productScenes[i], productCameras[i]);
+                }
+            }
+            
+            // Animate contact model
+            if (contactModel && contactModelScene && contactModelCamera && contactModelRenderer) {
+                // Contact model has orbit controls which handle rotation
+                contactModelRenderer.render(contactModelScene, contactModelCamera);
+            }
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

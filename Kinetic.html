@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KINETIK - Start Your Custom Project</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,800;1,800&family=Inter:wght@400&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #1a1a1a;
+            color: white;
+            overflow: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(30, 30, 30, 0.9) 1px, transparent 1px),
+                             linear-gradient(90deg, rgba(30, 30, 30, 0.9) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        /* Noise overlay */
+        body::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
+            z-index: -1;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.35); 
+            backdrop-filter: blur(6px);     
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05); 
+            z-index: 1000;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            margin-top: 20px;
+        }
+
+        .logo-image {
+            display: block;
+            width: 240px;
+            height: auto;
+            object-fit: contain;
+            image-rendering: -webkit-optimize-contrast;
+        }
+
+        /* Main content container that will be scrolled */
+        #main-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Horizontal scroll container */
+        .scroll-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 500%; /* 100% for each of the 5 sections (home + 4 slides) */
+            height: 100%;
+            display: flex;
+            flex-wrap: nowrap;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1.000);
+        }
+
+        /* Individual slide styling */
+        .slide {
+            flex: 0 0 20%; /* 20% of the scroll container (which is 500% of viewport) */
+            width: 20%;
+            height: 100%;
+            display: flex;
+            position: relative;
+        }
+        
+        /* Home page specific styling */
+        .home-slide {
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .home-content {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            width: 100%;
+            margin-top: -80px;
+        }
+
+        #home-canvas-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .text-overlay {
+            display: flex;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            justify-content: space-between;
+            padding: 0 120px;
+            max-width: 1400px;
+            margin: 0 auto;
+            transform: translateX(60px);
+        }
+
+        .left-text, .right-text {
+            font-weight: 800;
+            font-style: italic;
+            text-transform: uppercase;
+        }
+
+        .left-text {
+            font-size: 80px;
+            line-height: 80px;
+            text-align: right;
+            margin-right: 40px;
+            max-width: 300px;
+        }
+
+        .right-text {
+            font-size: 110px;
+            line-height: 110px;
+            text-align: left;
+            margin-left: 50px;
+            max-width: 400px;
+        }
+
+        /* Content slides styling */
+        .content-slide {
+            padding-top: 80px; /* Account for header */
+        }
+        
+        .slide-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            padding: 0 80px;
+        }
+
+        .model-container {
+            flex: 0 0 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .text-container {
+            flex: 0 0 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-left: 60px;
+        }
+
+        .slide-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 23.67px;
+            line-height: 35.5px;
+            margin-bottom: 15px;
+        }
+
+        .slide-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 23.67px;
+            line-height: 35.5px;
+            margin-bottom: 30px;
+        }
+
+        .slide-description {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            font-size: 23.75px;
+            line-height: 32.43px;
+            max-width: 500px;
+            margin-bottom: 40px;
+        }
+
+        .button-container {
+            text-align: center;
+            margin-top: 10px;
+            margin-bottom: 50px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .get-started {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 23.86px;
+            line-height: 28.23px;
+            font-weight: 400;
+            padding: 15px 40px;
+            border: 1px solid white;
+            background: transparent;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .get-started:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .footer {
+            width: 100%;
+            padding-bottom: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .scroll-text {
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            line-height: 15.4px;
+            font-weight: 400;
+            text-transform: uppercase;
+            position: fixed;
+            bottom: 20px;
+            left: 40px;
+            z-index: 1000;
+        }
+
+        .progress-container {
+            position: fixed;
+            bottom: 20px;
+            right: 40px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+
+        .progress-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1px solid white;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .progress-dot.active {
+            background-color: white;
+        }
+
+        /* Media queries for responsiveness */
+        @media (max-width: 1400px) {
+            .text-overlay {
+                padding: 0 80px;
+            }
+            .left-text {
+                font-size: 70px;
+                line-height: 70px;
+                margin-right: 30px;
+            }
+            .right-text {
+                font-size: 90px;
+                line-height: 90px;
+                margin-left: 50px;
+            }
+            .slide-content {
+                padding: 0 60px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .text-overlay {
+                padding: 0 60px;
+            }
+            .left-text {
+                font-size: 60px;
+                line-height: 60px;
+                margin-right: 20px;
+                max-width: 250px;
+            }
+            .right-text {
+                font-size: 80px;
+                line-height: 80px;
+                margin-left: 40px;
+                max-width: 300px;
+            }
+            .slide-content {
+                padding: 0 40px;
+            }
+            .text-container {
+                padding-left: 30px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .text-overlay {
+                padding: 0 40px;
+            }
+            .left-text {
+                font-size: 50px;
+                line-height: 50px;
+                max-width: 200px;
+            }
+            .right-text {
+                font-size: 65px;
+                line-height: 65px;
+                max-width: 250px;
+            }
+            .slide-content {
+                flex-direction: column;
+                padding-top: 100px;
+            }
+            .model-container {
+                height: 40vh;
+                flex: 0 0 40vh;
+            }
+            .text-container {
+                padding-left: 0;
+                padding-top: 30px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .text-overlay {
+                flex-direction: column;
+                align-items: center;
+                padding: 0 20px;
+                transform: translateX(0);
+            }
+            .left-text, .right-text {
+                text-align: center;
+                font-size: 60px;
+                line-height: 60px;
+            }
+            .right-text {
+                margin-top: 20px;
+            }
+            .logo-image {
+                width: 160px;
+            }
+            .slide-title, .slide-number {
+                font-size: 20px;
+                line-height: 28px;
+            }
+            .slide-description {
+                font-size: 18px;
+                line-height: 26px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .left-text, .right-text {
+                font-size: 40px;
+                line-height: 40px;
+            }
+            .get-started {
+                font-size: 18px;
+                padding: 10px 30px;
+            }
+            .logo-image {
+                width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- <header class="header">
+        <div class="logo">
+            <img src="kinetic_logo.png" alt="KINETIK logo" class="logo-image" loading="lazy" />
+        </div>
+    </header> -->
+    
+    <div id="main-container">
+        <div class="scroll-container" id="scroll-container">
+      
+            <div class="slide home-slide" id="slide-0">
+                <div class="home-content">
+                    <div id="home-canvas-container"></div>
+                    
+                    <div class="text-overlay">
+                        <div class="left-text">START<br>CUSTOM</div>
+                        <div class="right-text">YOUR<br>PROJECT</div>
+                    </div>
+                </div>
+                
+                <div class="button-container">
+                    <button class="get-started">Get Started</button>
+                </div>
+            </div>
+            
+            <!-- Slide 1 -->
+            <div class="slide content-slide" id="slide-1">
+                <div class="slide-content">
+                    <div class="model-container">
+                        <div id="canvas-container-1" class="canvas-container"></div>
+                    </div>
+                    <div class="text-container">
+                        <div class="slide-number">01.</div>
+                        <div class="slide-title">The Inspiration</div>
+                        <div class="slide-description">
+                            Tell us about your intention, what you would like to convey, and everything that represents you as a group. Any premise is good for us to conceptualize a design as personalized as possible.
+                        </div>
+                        <button class="get-started">Get Started</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 2 -->
+            <div class="slide content-slide" id="slide-2">
+                <div class="slide-content">
+                    <div class="model-container">
+                        <div id="canvas-container-2" class="canvas-container"></div>
+                    </div>
+                    <div class="text-container">
+                        <div class="slide-number">02.</div>
+                        <div class="slide-title">The Design</div>
+                        <div class="slide-description">
+                            Our team will create a unique design based on your inspiration. We focus on translating your vision into wearable art, ensuring that every detail captures the essence of your project.
+                        </div>
+                        <button class="get-started">Next Step</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 3 -->
+            <div class="slide content-slide" id="slide-3">
+                <div class="slide-content">
+                    <div class="model-container">
+                        <div id="canvas-container-3" class="canvas-container"></div>
+                    </div>
+                    <div class="text-container">
+                        <div class="slide-number">03.</div>
+                        <div class="slide-title">The Material</div>
+                        <div class="slide-description">
+                            Choose from our premium selection of fabrics and materials. Each option provides different textures, durability, and comfort levels to ensure your design looks and feels exactly as you imagined.
+                        </div>
+                        <button class="get-started">Select Materials</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 4 -->
+            <div class="slide content-slide" id="slide-4">
+                <div class="slide-content">
+                    <div class="model-container">
+                        <div id="canvas-container-4" class="canvas-container"></div>
+                    </div>
+                    <div class="text-container">
+                        <div class="slide-number">04.</div>
+                        <div class="slide-title">The Production</div>
+                        <div class="slide-description">
+                            Once your design is finalized, our skilled craftspeople bring it to life using state-of-the-art equipment and techniques. We ensure precision, quality, and attention to detail throughout the manufacturing process.
+                        </div>
+                        <button class="get-started">Complete Order</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="scroll-text">SCROLL >>></div>
+    
+    <div class="progress-container">
+        <div class="progress-dot active" data-slide="0"></div>
+        <div class="progress-dot" data-slide="1"></div>
+        <div class="progress-dot" data-slide="2"></div>
+        <div class="progress-dot" data-slide="3"></div>
+        <div class="progress-dot" data-slide="4"></div>
+    </div>
+
+    <script>
+        // Global variables
+        let scenes = [], cameras = [], renderers = [];
+        let shirtModel = null;
+        let currentSlide = 0;
+        let isScrolling = false;
+    
+        // Initialize Three.js scenes
+        function init() {
+          // Create scene for home slide
+          initHomeScene();
+    
+          // Create scenes for content slides
+          for (let i = 1; i <= 4; i++) {
+            initContentScene(i);
+          }
+    
+          // Setup wheel event for horizontal scrolling
+          window.addEventListener('wheel', handleScroll, { passive: false });
+    
+          // Setup touch events for mobile
+          setupTouchEvents();
+    
+          // Setup progress dots
+          setupProgressDots();
+    
+          // Handle window resize
+          window.addEventListener('resize', onWindowResize);
+    
+          // Start animation/render loop
+          animate();
+        }
+    
+        function initHomeScene() {
+          // Create scene
+          const scene = new THREE.Scene();
+          scenes.push(scene);
+    
+          // Setup camera: basic perspective
+          const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+          camera.position.set(0, 0, 5);
+          cameras.push(camera);
+    
+          // Setup renderer
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setClearColor(0x000000, 0);
+          document.getElementById('home-canvas-container').appendChild(renderer.domElement);
+          renderers.push(renderer);
+    
+          // Add lights
+          const ambientLight = new THREE.AmbientLight(0xcccccc, 0.6);
+          scene.add(ambientLight);
+    
+          const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+          directionalLight.position.set(1, 1, 1);
+          scene.add(directionalLight);
+    
+          const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.6);
+          fillLight.position.set(-1, -1, -1);
+          scene.add(fillLight);
+    
+          // Load the model (home scene index = 0)
+          loadModel(scene, camera, renderer, 0);
+        }
+    
+        function initContentScene(index) {
+          // Create scene
+          const scene = new THREE.Scene();
+          scenes.push(scene);
+    
+          // Setup camera for content slide
+          const camera = new THREE.PerspectiveCamera(45, window.innerWidth / 2 / window.innerHeight, 0.1, 1000);
+          camera.position.set(0, 0, 5);
+          cameras.push(camera);
+    
+          // Setup renderer sized to the slide's model container
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          const modelContainer = document.querySelectorAll('.model-container')[index - 1];
+          const width = modelContainer ? modelContainer.offsetWidth : window.innerWidth / 2;
+          const height = modelContainer ? modelContainer.offsetHeight : window.innerHeight;
+          renderer.setSize(width, height);
+          renderer.setClearColor(0x000000, 0);
+          document.getElementById(`canvas-container-${index}`).appendChild(renderer.domElement);
+          renderers.push(renderer);
+    
+          // Lights for content slide
+          const ambientLight = new THREE.AmbientLight(0xcccccc, 0.5);
+          scene.add(ambientLight);
+    
+          const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+          directionalLight.position.set(1, 1, 1);
+          scene.add(directionalLight);
+    
+          const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.8);
+          fillLight.position.set(-1, -1, -1);
+          scene.add(fillLight);
+    
+          // Model for content slides will be added after main model loads (cloned)
+        }
+    
+        function loadModel(scene, camera, renderer, index) {
+  const loader = new THREE.GLTFLoader();
+  const dracoLoader = new THREE.DRACOLoader();
+
+  dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+  loader.setDRACOLoader(dracoLoader);
+
+  loader.load(
+    'Men-XS.glb',
+    function (gltf) {
+      shirtModel = gltf.scene;
+
+      // --- Home model adjustments ---
+      if (index === 0) {
+        // Make model smaller
+        const homeScale = 0.25;  // decreased from 0.35
+        shirtModel.scale.set(homeScale, homeScale, homeScale);
+
+        // Move model lower on the screen
+        shirtModel.position.set(0, -3.5, 0); // slightly lower than before
+
+        // Keep front-facing
+        shirtModel.rotation.set(0, 0, 0);
+
+        scene.add(shirtModel);
+
+        // Frame camera to model
+        const box = new THREE.Box3().setFromObject(shirtModel);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const fov = camera.fov * (Math.PI / 180);
+        const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
+        camera.position.set(center.x, center.y, center.z + cameraDist);
+        camera.lookAt(center);
+      }
+
+      // Clone for content slides (1..4) remains unchanged
+      for (let i = 1; i <= 4; i++) {
+        const clonedModel = shirtModel.clone(true);
+        clonedModel.rotation.set(0, 0, 0);
+
+        if (i === 1) {
+          clonedModel.scale.set(2.5, 2.5, 2.5);
+          clonedModel.position.set(0, -1.0, 0);
+        } else {
+          clonedModel.scale.set(5.5, 5.5, 5.5);
+          clonedModel.position.set(0, -1.3, 0);
+        }
+
+        applyModelVariation(clonedModel, i);
+
+        if (scenes[i]) {
+          scenes[i].add(clonedModel);
+
+          const contentCamera = cameras[i];
+          const box = new THREE.Box3().setFromObject(clonedModel);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const fov = contentCamera.fov * (Math.PI / 180);
+          const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 2.2;
+          contentCamera.position.set(center.x, center.y, center.z + cameraDist);
+          contentCamera.lookAt(center);
+        }
+      }
+
+      // Initial render
+      for (let i = 0; i < renderers.length; i++) {
+        if (renderers[i] && cameras[i] && scenes[i]) {
+          renderers[i].render(scenes[i], cameras[i]);
+        }
+      }
+    },
+    function (xhr) {
+      if (xhr && xhr.total) {
+        console.log(((xhr.loaded / xhr.total) * 100).toFixed(2) + '% loaded');
+      }
+    },
+    function (error) {
+      console.error('Error loading model:', error);
+    }
+  );
+}
+
+
+        function applyModelVariation(model, index) {
+          // Apply different materials/colors per slide
+          model.traverse(function(child) {
+            if (child.isMesh && child.material) {
+              if (Array.isArray(child.material)) {
+                child.material = child.material.map(mat => mat.clone());
+                child.material.forEach(mat => {
+                  colorMaterial(mat, index);
+                });
+              } else {
+                child.material = child.material.clone();
+                colorMaterial(child.material, index);
+              }
+            }
+          });
+        }
+    
+        function colorMaterial(material, index) {
+          switch(index) {
+            case 1:
+              material.color = new THREE.Color(0x2be8f0); // Cyan
+              break;
+            case 2:
+              material.color = new THREE.Color(0xff5733); // Orange-red
+              break;
+            case 3:
+              material.color = new THREE.Color(0x33ff57); // Green
+              break;
+            case 4:
+              material.color = new THREE.Color(0x5733ff); // Purple
+              break;
+          }
+        }
+    
+        function handleScroll(e) {
+          e.preventDefault();
+    
+          if (isScrolling) return;
+    
+          // Determine scroll direction
+          const delta = Math.max(-1, Math.min(1, e.deltaY || -e.detail));
+    
+          // Prevent too rapid scrolling
+          isScrolling = true;
+    
+          // Determine next slide based on scroll direction
+          if (delta > 0 && currentSlide < 4) {
+            // Scroll down/right
+            currentSlide++;
+            scrollToSlide(currentSlide);
+          } else if (delta < 0 && currentSlide > 0) {
+            // Scroll up/left
+            currentSlide--;
+            scrollToSlide(currentSlide);
+          } else {
+            isScrolling = false;
+          }
+    
+          // Update active dot
+          updateActiveDot();
+    
+          // Reset scroll lock after animation completes
+          setTimeout(() => {
+            isScrolling = false;
+          }, 1000);
+        }
+    
+        function setupTouchEvents() {
+          let touchStartX = 0;
+          let touchEndX = 0;
+    
+          document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+          }, false);
+    
+          document.addEventListener('touchend', function(e) {
+            if (isScrolling) return;
+    
+            touchEndX = e.changedTouches[0].screenX;
+    
+            // Determine swipe direction
+            if (touchStartX - touchEndX > 50 && currentSlide < 4) {
+              // Swipe left (next)
+              currentSlide++;
+              scrollToSlide(currentSlide);
+              isScrolling = true;
+            } else if (touchEndX - touchStartX > 50 && currentSlide > 0) {
+              // Swipe right (previous)
+              currentSlide--;
+              scrollToSlide(currentSlide);
+              isScrolling = true;
+            }
+    
+            // Update active dot
+            updateActiveDot();
+    
+            // Reset scroll lock after animation completes
+            if (isScrolling) {
+              setTimeout(() => {
+                isScrolling = false;
+              }, 1000);
+            }
+          }, false);
+        }
+    
+        function setupProgressDots() {
+          const dots = document.querySelectorAll('.progress-dot');
+    
+          dots.forEach(dot => {
+            dot.addEventListener('click', () => {
+              if (isScrolling) return;
+    
+              const slideIndex = parseInt(dot.getAttribute('data-slide'));
+              currentSlide = slideIndex;
+              scrollToSlide(currentSlide);
+    
+              // Update active dot
+              updateActiveDot();
+    
+              // Set scroll lock during animation
+              isScrolling = true;
+              setTimeout(() => {
+                isScrolling = false;
+              }, 1000);
+            });
+          });
+        }
+    
+        function scrollToSlide(index) {
+          const scrollContainer = document.getElementById('scroll-container');
+          const translateX = -index * 20; // Each slide is 20% width
+    
+          scrollContainer.style.transform = `translateX(${translateX}%)`;
+        }
+    
+        function updateActiveDot() {
+          const dots = document.querySelectorAll('.progress-dot');
+    
+          dots.forEach((dot, index) => {
+            if (index === currentSlide) {
+              dot.classList.add('active');
+            } else {
+              dot.classList.remove('active');
+            }
+          });
+        }
+    
+        function onWindowResize() {
+          // Update home scene
+          if (cameras[0]) {
+            cameras[0].aspect = window.innerWidth / window.innerHeight;
+            cameras[0].updateProjectionMatrix();
+          }
+          if (renderers[0]) {
+            renderers[0].setSize(window.innerWidth, window.innerHeight);
+          }
+    
+          // Update content scenes
+          for (let i = 1; i <= 4; i++) {
+            const modelContainer = document.querySelectorAll('.model-container')[i-1];
+            const width = modelContainer ? modelContainer.offsetWidth : window.innerWidth / 2;
+            const height = modelContainer ? modelContainer.offsetHeight : window.innerHeight;
+    
+            if (cameras[i]) {
+              cameras[i].aspect = width / height;
+              cameras[i].updateProjectionMatrix();
+            }
+            if (renderers[i]) {
+              renderers[i].setSize(width, height);
+            }
+          }
+        }
+    
+        function animate() {
+          requestAnimationFrame(animate);
+    
+          // Render all scenes (no automatic rotation for home model)
+          for (let i = 0; i < scenes.length; i++) {
+            if (renderers[i] && cameras[i] && scenes[i]) {
+              renderers[i].render(scenes[i], cameras[i]);
+            }
+          }
+        }
+    
+        // Initialize when page loads
+        window.onload = init;
+      </script>
+</body>
+</html>
