@@ -181,23 +181,33 @@
     display: none;
 }
 
-        .product-canvas-container {
+.product-image-container {
             width: 100%;
             height: 280px;
-        }
-
-        .product-info {
-            padding: 15px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            background-color: #111;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: center;
+        }
+        .product-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* was 'cover', now 'contain' for full image */
+            object-position: center center;
+            transition: transform 0.4s ease;
+            display: block;
         }
 
-        .product-name {
-            font-size: 14px;
-            font-weight: 400;
+/* Subtle zoom on hover */
+.product-card:hover img {
+    transform: scale(1.06);
+}
+
+.product-info {
+            display: none;
         }
+        .product-name { display: none; }
 
         /* PHOTO GRID STYLING */
         .photo-grid {
@@ -659,53 +669,149 @@
     margin: 0 auto;
 }
 
-/* Marquee styles for photo grid */
-.marquee-section {
-    margin-bottom: 80px;
-    overflow: hidden;
-}
-
-.marquee {
-    position: relative;
-    overflow: hidden;
+.video-showcase-section {
     width: 100%;
-    height: 200px;
-    margin-bottom: 10px;
+    max-width: 1400px;           /* match main container */
+    margin: 0 auto 120px;        /* more breathing space */
+    padding: 0 20px;
 }
 
-.marquee-left .marquee-content {
-    animation: marquee-left 30s linear infinite;
-}
-
-.marquee-right .marquee-content {
-    animation: marquee-right 30s linear infinite;
-}
-
-.marquee-content {
-    display: flex;
-    width: fit-content;
-}
-
-.marquee-item {
+.video-wrapper {
     position: relative;
+    width: 100%;
+    height: 520px;               /* BIG desktop height */
     overflow: hidden;
-    min-width: 300px;
-    height: 200px;
-    margin-right: 10px;
-    background-color: #2a2a2a;
+    border-radius: 14px;
+    background: #000;
 }
 
-.marquee-item img {
+/* Video fills container cleanly */
+.showcase-video {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.3s ease;
 }
 
-.marquee-item:hover img {
-    transform: scale(1.05);
+/* Cinematic gradient overlay */
+.video-wrapper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(0,0,0,0.15) 0%,
+            rgba(0,0,0,0.45) 60%,
+            rgba(0,0,0,0.85) 100%
+        );
+    pointer-events: none;
 }
 
+/* Overlay content */
+.video-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 40px 50px;
+    z-index: 2;
+}
+
+.video-brand {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.video-tagline {
+    font-size: 16px;
+    opacity: 0.9;
+    margin-top: 8px;
+}
+
+.model-canvas-container {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+    border-radius: 12px;
+}
+
+/* Modal styles */
+.video-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.9);
+    justify-content: center;
+    align-items: center;
+}
+
+.video-modal video {
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 12px;
+}
+
+.video-modal-close {
+    position: absolute;
+    top: 20px;
+    right: 40px;
+    font-size: 40px;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* ===== Responsive scaling ===== */
+
+@media (max-width: 1200px) {
+    .video-wrapper {
+        height: 440px;
+    }
+
+    .video-brand {
+        font-size: 36px;
+    }
+}
+
+@media (max-width: 992px) {
+    .video-wrapper {
+        height: 360px;
+    }
+
+    .video-overlay {
+        padding: 30px;
+    }
+
+    .video-brand {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 576px) {
+    .video-wrapper {
+        height: 260px;
+        border-radius: 10px;
+    }
+
+    .video-overlay {
+        padding: 20px;
+    }
+
+    .video-brand {
+        font-size: 22px;
+    }
+
+    .video-tagline {
+        font-size: 13px;
+    }
+}
 .grid-overlay {
     position: absolute;
     top: 0;
@@ -836,216 +942,105 @@
     <main class="main-container">
         <h1 class="page-title">Discover Custom Products</h1>
         
-        <!-- Categories/Filter buttons -->
-        <div class="category-filters">
-            <div class="category-button active">All Categories</div>
-            <div class="category-button">Running</div>
-            <div class="category-button">Cycling</div>
-            <div class="category-button">Apparel</div>
-            <div class="category-button">Sport</div>
-            <div class="category-button">Music</div>
+        <div class="category-filters" id="category-filters">
+            <div class="category-button active" data-category="all">All Categories</div>
+            <div class="category-button" data-category="Running">Running</div>
+            <div class="category-button" data-category="Cycling">Cycling</div>
+            <div class="category-button" data-category="Apparel">Apparel</div>
+            <div class="category-button" data-category="Sport">Sport</div>
+            <div class="category-button" data-category="Music">Music</div>
         </div>
         
-        <!-- Product Grid -->
-        <div class="product-grid">
-            <!-- Products will be dynamically generated -->
-            <!-- First row -->
-            <div class="product-card highlighted">
-                <div class="product-canvas-container" id="product-canvas-1"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+        <!-- Product Grid (2D assets/Banners Only) -->
+        <div class="product-grid" id="product-grid">
+            <!-- Each card gets a data-category for filtering -->
+            <div class="product-card highlighted" data-category="Running">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-01-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-2"></div>
-                <div class="product-info">
-                    <div class="product-name">MVP Crew</div>
+            <div class="product-card" data-category="Cycling">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-01-1.jpg" alt="MVP Crew">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-3"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+            <div class="product-card" data-category="Apparel">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-02-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-4"></div>
-                <div class="product-info">
-                    <div class="product-name">Tail SKELATON</div>
+            <div class="product-card" data-category="Sport">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-03-1.jpg" alt="Tail SKELATON">
                 </div>
             </div>
-            
-            <!-- Second row -->
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-5"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+            <div class="product-card" data-category="Running">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-04-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-6"></div>
-                <div class="product-info">
-                    <div class="product-name">MVP Crew</div>
+            <div class="product-card" data-category="Cycling">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-05-1.jpg" alt="MVP Crew">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-7"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+            <div class="product-card" data-category="Music">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-06-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-8"></div>
-                <div class="product-info">
-                    <div class="product-name">Tail SKELATON</div>
+            <div class="product-card" data-category="Apparel">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-07-1.jpg" alt="Tail SKELATON">
                 </div>
             </div>
-            
-            <!-- Third row -->
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-9"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+            <div class="product-card" data-category="Music">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-08-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-10"></div>
-                <div class="product-info">
-                    <div class="product-name">MVP Crew</div>
+            <div class="product-card" data-category="Sport">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-09-1.jpg" alt="MVP Crew">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-11"></div>
-                <div class="product-info">
-                    <div class="product-name">Red SKELATON</div>
+            <div class="product-card" data-category="Running">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-10-1.jpg" alt="Red SKELATON">
                 </div>
             </div>
-            
-            <div class="product-card">
-                <div class="product-canvas-container" id="product-canvas-12"></div>
-                <div class="product-info">
-                    <div class="product-name">Tail SKELATON</div>
+            <div class="product-card" data-category="Apparel">
+                <div class="product-image-container">
+                    <img src="assets/Banners/Men-11-1.jpg" alt="Tail SKELATON">
                 </div>
             </div>
         </div>
         
-        <div class="marquee-section">
-            <div class="marquee marquee-left">
-                <div class="marquee-content">
-                    <!-- First row images (moving left) -->
-                    <div class="marquee-item">
-                        <div class="grid-kinetik-overlay">
-                            <div>KINETIK</div>
-                            <div class="grid-kinetik-subtitle">Support all ambitions.</div>
-                        </div>
-                        <img src="image2.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image8.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image3.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image4.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image5.png" alt="Fashion photo">
-                    </div>
-                    <!-- Duplicated for seamless scrolling -->
-                    <div class="marquee-item">
-                        <div class="grid-kinetik-overlay">
-                            <div>KINETIK</div>
-                            <div class="grid-kinetik-subtitle">Support all ambitions.</div>
-                        </div>
-                        <img src="image2.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image8.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image3.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image4.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image5.png" alt="Fashion photo">
-                    </div>
-                </div>
+        <section class="video-showcase-section">
+            <div class="video-wrapper">
+              <video
+                class="showcase-video"
+                src="VIDÉO KINETIK CUSTOM.mp4"
+                autoplay
+                muted
+                loop
+                playsinline
+              ></video>
+              <div class="video-overlay">
+                <div class="video-brand">KINETIK</div>
+                <div class="video-tagline">Support all ambitions.</div>
+              </div>
             </div>
-            
-            <div class="marquee marquee-right">
-                <div class="marquee-content">
-                    <!-- Second row images (moving right) -->
-                    <div class="marquee-item">
-                        <img src="image6.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image7.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <div class="grid-overlay">
-                            <div class="grid-text">BLACK</div>
-                            <div class="grid-text">FRIDAY</div>
-                        </div>
-                        <img src="image1.png" alt="Black Friday promotion">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image5.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image2.png" alt="Fashion photo">
-                    </div>
-                    <!-- Duplicated for seamless scrolling -->
-                    <div class="marquee-item">
-                        <img src="image6.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image7.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <div class="grid-overlay">
-                            <div class="grid-text">BLACK</div>
-                            <div class="grid-text">FRIDAY</div>
-                        </div>
-                        <img src="image1.png" alt="Black Friday promotion">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image5.png" alt="Fashion photo">
-                    </div>
-                    <div class="marquee-item">
-                        <img src="image2.png" alt="Fashion photo">
-                    </div>
-                </div>
-            </div>
-        </div>
-        
+        </section>
         
         <!-- Testimonials Section -->
         <section class="testimonials-section">
             <h2 class="testimonials-title">What Our Client Says About You</h2>
-            
-            <!-- Decorative elements -->
-            <img src="img-left.png" alt="" class="decoration-item decoration-item-left" />
-            <img src="img-right.png" alt="" class="decoration-item decoration-item-right" />
-            <img src="img-bottom.png" alt="" class="decoration-item decoration-item-bottom" />
-            
             <div class="testimonials-carousel-container">
-                <!-- Carousel navigation -->
-                <div class="carousel-arrow carousel-prev">&#8592;</div>
-                <div class="carousel-arrow carousel-next">&#8594;</div>
-                
+                <div class="carousel-arrow carousel-prev" id="testimonial-prev">&#8592;</div>
+                <div class="carousel-arrow carousel-next" id="testimonial-next">&#8594;</div>
                 <div class="testimonials-carousel" id="testimonials-carousel">
-                    <div class="testimonial-card active" data-index="0">
+                    <div class="testimonial-card" data-index="0">
                         <div>
                             <div class="testimonial-text">
                                 "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
@@ -1054,7 +1049,7 @@
                         </div>
                         <div class="testimonial-author">
                             <div class="testimonial-avatar">
-                                <img src="avatar1.jpg" alt="Testimonial avatar" />
+                                <img src="https://plus.unsplash.com/premium_photo-1690579805307-7ec030c75543?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8cGVyc29uJTIwaWNvbnxlbnwwfHwwfHx8MA%3D%3D" alt="Testimonial avatar" />
                             </div>
                             <div>
                                 <div class="testimonial-name">Williams</div>
@@ -1062,8 +1057,7 @@
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="testimonial-card inactive" data-index="1">
+                    <div class="testimonial-card" data-index="1">
                         <div>
                             <div class="testimonial-text">
                                 "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
@@ -1072,7 +1066,7 @@
                         </div>
                         <div class="testimonial-author">
                             <div class="testimonial-avatar">
-                                <img src="avatar2.jpg" alt="Testimonial avatar" />
+                                <img src="https://img.freepik.com/free-photo/young-bearded-man-with-striped-shirt_273609-5677.jpg?semt=ais_hybrid&w=740&q=80" alt="Testimonial avatar" />
                             </div>
                             <div>
                                 <div class="testimonial-name">Jane Copper</div>
@@ -1080,8 +1074,7 @@
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="testimonial-card inactive" data-index="2">
+                    <div class="testimonial-card" data-index="2">
                         <div>
                             <div class="testimonial-text">
                                 "I love this site so much! I simply want to imagine and just beaut for Everything is great! Thanks for making this awesome so much."
@@ -1090,7 +1083,7 @@
                         </div>
                         <div class="testimonial-author">
                             <div class="testimonial-avatar">
-                                <img src="avatar3.jpg" alt="Testimonial avatar" />
+                                <img src="https://www.shutterstock.com/image-photo/young-asian-woman-professional-entrepreneur-600nw-2127014192.jpg" alt="Testimonial avatar" />
                             </div>
                             <div>
                                 <div class="testimonial-name">Emily</div>
@@ -1098,8 +1091,7 @@
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="testimonial-card inactive" data-index="3">
+                    <div class="testimonial-card" data-index="3">
                         <div>
                             <div class="testimonial-text">
                                 "The customization options are incredible. I've ordered multiple items and the quality never disappoints. Highly recommended!"
@@ -1108,7 +1100,7 @@
                         </div>
                         <div class="testimonial-author">
                             <div class="testimonial-avatar">
-                                <img src="avatar4.jpg" alt="Testimonial avatar" />
+                                <img src="https://img.freepik.com/free-photo/handsome-young-cheerful-man-with-arms-crossed_171337-1073.jpg?semt=ais_hybrid&w=740&q=80" alt="Testimonial avatar" />
                             </div>
                             <div>
                                 <div class="testimonial-name">Michael</div>
@@ -1116,8 +1108,7 @@
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="testimonial-card inactive" data-index="4">
+                    <div class="testimonial-card" data-index="4">
                         <div>
                             <div class="testimonial-text">
                                 "The 3D preview feature is a game-changer. Being able to see my design from all angles before ordering gives me confidence in my purchase."
@@ -1126,7 +1117,7 @@
                         </div>
                         <div class="testimonial-author">
                             <div class="testimonial-avatar">
-                                <img src="avatar5.jpg" alt="Testimonial avatar" />
+                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTaJ-ImUtVZVd2Zba7U4JXharKm_5xvoOuvfg&s" alt="Testimonial avatar" />
                             </div>
                             <div>
                                 <div class="testimonial-name">Sarah</div>
@@ -1135,9 +1126,8 @@
                         </div>
                     </div>
                 </div>
-                
-                <div class="carousel-controls">
-                    <div class="carousel-dot active" data-index="0"></div>
+                <div class="carousel-controls" id="testimonial-dots">
+                    <div class="carousel-dot" data-index="0"></div>
                     <div class="carousel-dot" data-index="1"></div>
                     <div class="carousel-dot" data-index="2"></div>
                     <div class="carousel-dot" data-index="3"></div>
@@ -1151,20 +1141,16 @@
             <div class="contact-form-container">
                 <div class="contact-title">Let's connect</div>
                 <div class="contact-subtitle">Let's align! Reach out and let the magic of collaboration illuminate our skies.</div>
-                
                 <form id="contact-form">
                     <div class="form-group">
                         <input type="text" class="form-input" id="name" placeholder="Name" required>
                     </div>
-                    
                     <div class="form-group">
                         <input type="email" class="form-input" id="email" placeholder="Email" required>
                     </div>
-                    
                     <div class="form-group">
                         <input type="text" class="form-input" id="project-type" placeholder="Project Type" required>
                     </div>
-                    
                     <div class="file-upload">
                         <div class="file-upload-text">
                             <span class="upload-icon">↑</span>
@@ -1172,50 +1158,54 @@
                         </div>
                         <input type="file" id="file-upload">
                     </div>
-                    
                     <div class="form-group">
                         <textarea class="form-input" id="message" placeholder="Message" rows="4" required></textarea>
                     </div>
-                    
                     <button type="submit" class="contact-submit-btn">
                         Send it to the moon <span>→</span>
                     </button>
                 </form>
             </div>
-            
             <div class="model-preview-container">
-                <div class="model-canvas-container" id="contact-model-canvas"></div>
+                <video id="contact-video" class="model-canvas-container" autoplay muted loop playsinline>
+                    <source src="Founer_video.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
             </div>
         </section>
-        <!-- Footer section based on the attachment -->
-<footer class="footer">
-    <div class="footer-container">
-        <div class="footer-brand">
-            <div class="footer-logo">KINETIK</div>
-            <div class="footer-social">
-                <div class="follow-text">Follow us</div>
-                <div class="social-icons">
-                    <i class="fa-brands fa-facebook-f icon"></i>
-                    <i class="fa-brands fa-google-plus-g icon"></i>
-                    <i class="fa-brands fa-instagram icon"></i>
-                    <i class="fa-brands fa-youtube icon"></i>
-                  </div>
-                  
-            </div>
+        <!-- Modal for fullscreen video -->
+        <div id="video-modal" class="video-modal">
+            <span class="video-modal-close">&times;</span>
+            <video id="modal-video" controls>
+                <source src="Founer_video.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
         </div>
-        
-       <div class="social-icons">
-  <i class="fa-brands fa-whatsapp icon"></i>
-  <i class="fa-brands fa-telegram icon"></i>
-  <i class="fa-brands fa-whatsapp icon"></i>
-</div>
-        
-     
-    </div>
-    <div class="footer-copyright">
-        © 2025 — KINETIK
-    </div>
-</footer>
+        <!-- Footer section -->
+        <footer class="footer">
+            <div class="footer-container">
+                <div class="footer-brand">
+                    <div class="footer-logo">KINETIK</div>
+                    <div class="footer-social">
+                        <div class="follow-text">Follow us</div>
+                        <div class="social-icons">
+                            <i class="fa-brands fa-facebook-f icon"></i>
+                            <i class="fa-brands fa-google-plus-g icon"></i>
+                            <i class="fa-brands fa-instagram icon"></i>
+                            <i class="fa-brands fa-youtube icon"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="social-icons">
+                    <i class="fa-brands fa-whatsapp icon"></i>
+                    <i class="fa-brands fa-telegram icon"></i>
+                    <i class="fa-brands fa-whatsapp icon"></i>
+                </div>
+            </div>
+            <div class="footer-copyright">
+                © 2025 — KINETIK
+            </div>
+        </footer>
     </main>
 
     <script>
@@ -1256,100 +1246,61 @@
             animate();
         }
         
-        function initTestimonialCarousel() {
+        (function() {
             const carousel = document.getElementById('testimonials-carousel');
-            const cards = document.querySelectorAll('.testimonial-card');
-            const dots = document.querySelectorAll('.carousel-dot');
-            const prevBtn = document.querySelector('.carousel-prev');
-            const nextBtn = document.querySelector('.carousel-next');
-            
-            let currentIndex = 0;
-            const totalCards = cards.length;
-            
-            // Function to update carousel position
+            const cards = Array.from(carousel.querySelectorAll('.testimonial-card'));
+            const dots = Array.from(document.getElementById('testimonial-dots').children);
+            const prevBtn = document.getElementById('testimonial-prev');
+            const nextBtn = document.getElementById('testimonial-next');
+            const cardCount = cards.length;
+            let current = 0;
+
             function updateCarousel() {
-    const card = cards[0];
-    const cardWidth = card.offsetWidth;
-    const spacing = parseInt(window.getComputedStyle(card).marginRight);
+                // Center the active card
+                const container = carousel.parentElement;
+                const cardW = cards[0].offsetWidth + parseInt(getComputedStyle(cards[0]).marginRight || 0);
+                const visible = Math.floor(container.offsetWidth / cardW);
+                const shift = Math.max(0, Math.min(current - Math.floor(visible/2), cardCount-visible));
+                carousel.style.transform = `translateX(${-(shift*cardW)}px)`;
 
-    // Move carousel
-    const offset = -(currentIndex * (cardWidth + spacing));
-    carousel.style.transform = `translateX(${offset}px)`;
+                cards.forEach((card, i) => {
+                    card.classList.toggle('active', i === current);
+                    card.classList.toggle('inactive', i !== current);
+                });
+                dots.forEach((dot, i) => dot.classList.toggle('active', i === current));
+            }
 
-    // How many cards fit in the container
-    const containerWidth = carousel.parentElement.offsetWidth;
-    const visibleCards = Math.round(containerWidth / (cardWidth + spacing));
-
-    // Center card index
-    const centerIndex = currentIndex + Math.floor(visibleCards / 2);
-
-    // Update active / inactive states
-    cards.forEach((card, index) => {
-        if (index === centerIndex) {
-            card.classList.add('active');
-            card.classList.remove('inactive');
-        } else {
-            card.classList.remove('active');
-            card.classList.add('inactive');
-        }
-    });
-
-    // Update dots (dot follows CENTER card)
-    dots.forEach((dot, index) => {
-        dot.classList.toggle('active', index === centerIndex);
-    });
-}
-
-            
-            // Event listener for dots
-            dots.forEach(dot => {
-    dot.addEventListener('click', function () {
-        const index = parseInt(this.getAttribute('data-index'));
-
-        const card = cards[0];
-        const spacing = parseInt(window.getComputedStyle(card).marginRight);
-        const containerWidth = carousel.parentElement.offsetWidth;
-        const visibleCards = Math.round(containerWidth / (card.offsetWidth + spacing));
-
-        currentIndex = Math.max(0, index - Math.floor(visibleCards / 2));
-        updateCarousel();
-    });
-});
-
-            
-            // Event listener for previous button
-            prevBtn.addEventListener('click', function() {
-                currentIndex = (currentIndex - 1 + totalCards) % totalCards;
+            prevBtn.addEventListener('click', () => {
+                current = (current - 1 + cardCount) % cardCount;
                 updateCarousel();
             });
-            
-            // Event listener for next button
-            nextBtn.addEventListener('click', function() {
-                currentIndex = (currentIndex + 1) % totalCards;
+            nextBtn.addEventListener('click', () => {
+                current = (current + 1) % cardCount;
                 updateCarousel();
             });
-            
-            // Auto-scroll carousel
-            let autoScrollInterval = setInterval(() => {
-                currentIndex = (currentIndex + 1) % totalCards;
+            dots.forEach((dot, i) => {
+                dot.addEventListener('click', ()=> {
+                    current = i;
+                    updateCarousel();
+                });
+            });
+
+            // Auto-scroll
+            let autoScroll = setInterval(() => {
+                current = (current + 1) % cardCount;
                 updateCarousel();
             }, 5000);
-            
-            // Pause auto-scroll on hover
-            carousel.addEventListener('mouseenter', () => {
-                clearInterval(autoScrollInterval);
-            });
-            
-            carousel.addEventListener('mouseleave', () => {
-                autoScrollInterval = setInterval(() => {
-                    currentIndex = (currentIndex + 1) % totalCards;
+            carousel.addEventListener('mouseenter', ()=>clearInterval(autoScroll));
+            carousel.addEventListener('mouseleave', ()=>{
+                autoScroll = setInterval(() => {
+                    current = (current + 1) % cardCount;
                     updateCarousel();
                 }, 5000);
             });
-            
-            // Initial setup
+
+            window.addEventListener('resize', updateCarousel);
             updateCarousel();
-        }
+        })();
 
         function initProductModel(index) {
             // Create scene
@@ -1467,6 +1418,32 @@
             );
         }
         
+        const video = document.getElementById('contact-video');
+const modal = document.getElementById('video-modal');
+const modalVideo = document.getElementById('modal-video');
+const closeBtn = document.querySelector('.video-modal-close');
+
+// Open modal on click
+video.addEventListener('click', () => {
+    modal.style.display = 'flex';
+    modalVideo.currentTime = 0;  // start from beginning
+    modalVideo.muted = false;     // enable sound
+    modalVideo.play();
+});
+
+// Close modal
+closeBtn.addEventListener('click', () => {
+    modalVideo.pause();
+    modal.style.display = 'none';
+});
+
+// Close modal if clicked outside video
+modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+        modalVideo.pause();
+        modal.style.display = 'none';
+    }
+});
         function loadContactModel() {
             const loader = new THREE.GLTFLoader();
             const dracoLoader = new THREE.DRACOLoader();

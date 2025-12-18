@@ -1,891 +1,2347 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KINETIK - Start Your Custom Project</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,800;1,800&family=Inter:wght@400&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'JetBrains Mono', monospace;
-            background-color: #1a1a1a;
-            color: white;
-            overflow: hidden;
-            position: relative;
-            min-height: 100vh;
-        }
-        
-        body::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: linear-gradient(rgba(30, 30, 30, 0.9) 1px, transparent 1px),
-                             linear-gradient(90deg, rgba(30, 30, 30, 0.9) 1px, transparent 1px);
-            background-size: 40px 40px;
-            z-index: -1;
-        }
-
-        /* Noise overlay */
-        body::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
-            z-index: -1;
-            opacity: 0.5;
-            pointer-events: none;
-        }
-
-        .header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            text-align: center;
-            background: rgba(0, 0, 0, 0.35); 
-            backdrop-filter: blur(6px);     
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05); 
-            z-index: 1000;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 20px;
-            margin-top: 20px;
-        }
-
-        .logo-image {
-            display: block;
-            width: 240px;
-            height: auto;
-            object-fit: contain;
-            image-rendering: -webkit-optimize-contrast;
-        }
-
-        /* Main content container that will be scrolled */
-        #main-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* Horizontal scroll container */
-        .scroll-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 500%; /* 100% for each of the 5 sections (home + 4 slides) */
-            height: 100%;
-            display: flex;
-            flex-wrap: nowrap;
-            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1.000);
-        }
-
-        /* Individual slide styling */
-        .slide {
-            flex: 0 0 20%; /* 20% of the scroll container (which is 500% of viewport) */
-            width: 20%;
-            height: 100%;
-            display: flex;
-            position: relative;
-        }
-        
-        /* Home page specific styling */
-        .home-slide {
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .home-content {
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-grow: 1;
-            width: 100%;
-            margin-top: -80px;
-        }
-
-        #home-canvas-container {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
-
-        .text-overlay {
-            display: flex;
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            justify-content: space-between;
-            padding: 0 120px;
-            max-width: 1400px;
-            margin: 0 auto;
-            transform: translateX(60px);
-        }
-
-        .left-text, .right-text {
-            font-weight: 800;
-            font-style: italic;
-            text-transform: uppercase;
-        }
-
-        .left-text {
-            font-size: 80px;
-            line-height: 80px;
-            text-align: right;
-            margin-right: 40px;
-            max-width: 300px;
-        }
-
-        .right-text {
-            font-size: 110px;
-            line-height: 110px;
-            text-align: left;
-            margin-left: 50px;
-            max-width: 400px;
-        }
-
-        /* Content slides styling */
-        .content-slide {
-            padding-top: 80px; /* Account for header */
-        }
-        
-        .slide-content {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            padding: 0 80px;
-        }
-
-        .model-container {
-            flex: 0 0 50%;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-        }
-
-        .canvas-container {
-            width: 100%;
-            height: 100%;
-        }
-
-        .text-container {
-            flex: 0 0 50%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding-left: 60px;
-        }
-
-        .slide-number {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 400;
-            font-size: 23.67px;
-            line-height: 35.5px;
-            margin-bottom: 15px;
-        }
-
-        .slide-title {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 400;
-            font-size: 23.67px;
-            line-height: 35.5px;
-            margin-bottom: 30px;
-        }
-
-        .slide-description {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 400;
-            font-size: 23.75px;
-            line-height: 32.43px;
-            max-width: 500px;
-            margin-bottom: 40px;
-        }
-
-        .button-container {
-            text-align: center;
-            margin-top: 10px;
-            margin-bottom: 50px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .get-started {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 23.86px;
-            line-height: 28.23px;
-            font-weight: 400;
-            padding: 15px 40px;
-            border: 1px solid white;
-            background: transparent;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .get-started:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .footer {
-            width: 100%;
-            padding-bottom: 20px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .scroll-text {
-            font-family: 'Inter', sans-serif;
-            font-size: 13px;
-            line-height: 15.4px;
-            font-weight: 400;
-            text-transform: uppercase;
-            position: fixed;
-            bottom: 20px;
-            left: 40px;
-            z-index: 1000;
-        }
-
-        .progress-container {
-            position: fixed;
-            bottom: 20px;
-            right: 40px;
-            z-index: 1000;
-            display: flex;
-            gap: 10px;
-        }
-
-        .progress-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            border: 1px solid white;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-
-        .progress-dot.active {
-            background-color: white;
-        }
-
-        /* Media queries for responsiveness */
-        @media (max-width: 1400px) {
-            .text-overlay {
-                padding: 0 80px;
-            }
-            .left-text {
-                font-size: 70px;
-                line-height: 70px;
-                margin-right: 30px;
-            }
-            .right-text {
-                font-size: 90px;
-                line-height: 90px;
-                margin-left: 50px;
-            }
-            .slide-content {
-                padding: 0 60px;
-            }
-        }
-
-        @media (max-width: 1200px) {
-            .text-overlay {
-                padding: 0 60px;
-            }
-            .left-text {
-                font-size: 60px;
-                line-height: 60px;
-                margin-right: 20px;
-                max-width: 250px;
-            }
-            .right-text {
-                font-size: 80px;
-                line-height: 80px;
-                margin-left: 40px;
-                max-width: 300px;
-            }
-            .slide-content {
-                padding: 0 40px;
-            }
-            .text-container {
-                padding-left: 30px;
-            }
-        }
-
-        @media (max-width: 992px) {
-            .text-overlay {
-                padding: 0 40px;
-            }
-            .left-text {
-                font-size: 50px;
-                line-height: 50px;
-                max-width: 200px;
-            }
-            .right-text {
-                font-size: 65px;
-                line-height: 65px;
-                max-width: 250px;
-            }
-            .slide-content {
-                flex-direction: column;
-                padding-top: 100px;
-            }
-            .model-container {
-                height: 40vh;
-                flex: 0 0 40vh;
-            }
-            .text-container {
-                padding-left: 0;
-                padding-top: 30px;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .text-overlay {
-                flex-direction: column;
-                align-items: center;
-                padding: 0 20px;
-                transform: translateX(0);
-            }
-            .left-text, .right-text {
-                text-align: center;
-                font-size: 60px;
-                line-height: 60px;
-            }
-            .right-text {
-                margin-top: 20px;
-            }
-            .logo-image {
-                width: 160px;
-            }
-            .slide-title, .slide-number {
-                font-size: 20px;
-                line-height: 28px;
-            }
-            .slide-description {
-                font-size: 18px;
-                line-height: 26px;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .left-text, .right-text {
-                font-size: 40px;
-                line-height: 40px;
-            }
-            .get-started {
-                font-size: 18px;
-                padding: 10px 30px;
-            }
-            .logo-image {
-                width: 120px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <!-- <header class="header">
-        <div class="logo">
-            <img src="kinetic_logo.png" alt="KINETIK logo" class="logo-image" loading="lazy" />
-        </div>
-    </header> -->
-    
-    <div id="main-container">
-        <div class="scroll-container" id="scroll-container">
-      
-            <div class="slide home-slide" id="slide-0">
-                <div class="home-content">
-                    <div id="home-canvas-container"></div>
-                    
-                    <div class="text-overlay">
-                        <div class="left-text">START<br>CUSTOM</div>
-                        <div class="right-text">YOUR<br>PROJECT</div>
-                    </div>
-                </div>
-                
-                <div class="button-container">
-                    <button class="get-started">Get Started</button>
-                </div>
-            </div>
-            
-            <!-- Slide 1 -->
-            <div class="slide content-slide" id="slide-1">
-                <div class="slide-content">
-                    <div class="model-container">
-                        <div id="canvas-container-1" class="canvas-container"></div>
-                    </div>
-                    <div class="text-container">
-                        <div class="slide-number">01.</div>
-                        <div class="slide-title">The Inspiration</div>
-                        <div class="slide-description">
-                            Tell us about your intention, what you would like to convey, and everything that represents you as a group. Any premise is good for us to conceptualize a design as personalized as possible.
-                        </div>
-                        <button class="get-started">Get Started</button>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Slide 2 -->
-            <div class="slide content-slide" id="slide-2">
-                <div class="slide-content">
-                    <div class="model-container">
-                        <div id="canvas-container-2" class="canvas-container"></div>
-                    </div>
-                    <div class="text-container">
-                        <div class="slide-number">02.</div>
-                        <div class="slide-title">The Design</div>
-                        <div class="slide-description">
-                            Our team will create a unique design based on your inspiration. We focus on translating your vision into wearable art, ensuring that every detail captures the essence of your project.
-                        </div>
-                        <button class="get-started">Next Step</button>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Slide 3 -->
-            <div class="slide content-slide" id="slide-3">
-                <div class="slide-content">
-                    <div class="model-container">
-                        <div id="canvas-container-3" class="canvas-container"></div>
-                    </div>
-                    <div class="text-container">
-                        <div class="slide-number">03.</div>
-                        <div class="slide-title">The Material</div>
-                        <div class="slide-description">
-                            Choose from our premium selection of fabrics and materials. Each option provides different textures, durability, and comfort levels to ensure your design looks and feels exactly as you imagined.
-                        </div>
-                        <button class="get-started">Select Materials</button>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Slide 4 -->
-            <div class="slide content-slide" id="slide-4">
-                <div class="slide-content">
-                    <div class="model-container">
-                        <div id="canvas-container-4" class="canvas-container"></div>
-                    </div>
-                    <div class="text-container">
-                        <div class="slide-number">04.</div>
-                        <div class="slide-title">The Production</div>
-                        <div class="slide-description">
-                            Once your design is finalized, our skilled craftspeople bring it to life using state-of-the-art equipment and techniques. We ensure precision, quality, and attention to detail throughout the manufacturing process.
-                        </div>
-                        <button class="get-started">Complete Order</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="scroll-text">SCROLL >>></div>
-    
-    <div class="progress-container">
-        <div class="progress-dot active" data-slide="0"></div>
-        <div class="progress-dot" data-slide="1"></div>
-        <div class="progress-dot" data-slide="2"></div>
-        <div class="progress-dot" data-slide="3"></div>
-        <div class="progress-dot" data-slide="4"></div>
-    </div>
-
-    <script>
-        // Global variables
-        let scenes = [], cameras = [], renderers = [];
-        let shirtModel = null;
-        let currentSlide = 0;
-        let isScrolling = false;
-    
-        // Initialize Three.js scenes
-        function init() {
-          // Create scene for home slide
-          initHomeScene();
-    
-          // Create scenes for content slides
-          for (let i = 1; i <= 4; i++) {
-            initContentScene(i);
-          }
-    
-          // Setup wheel event for horizontal scrolling
-          window.addEventListener('wheel', handleScroll, { passive: false });
-    
-          // Setup touch events for mobile
-          setupTouchEvents();
-    
-          // Setup progress dots
-          setupProgressDots();
-    
-          // Handle window resize
-          window.addEventListener('resize', onWindowResize);
-    
-          // Start animation/render loop
-          animate();
-        }
-    
-        function initHomeScene() {
-          // Create scene
-          const scene = new THREE.Scene();
-          scenes.push(scene);
-    
-          // Setup camera: basic perspective
-          const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-          camera.position.set(0, 0, 5);
-          cameras.push(camera);
-    
-          // Setup renderer
-          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-          renderer.setSize(window.innerWidth, window.innerHeight);
-          renderer.setClearColor(0x000000, 0);
-          document.getElementById('home-canvas-container').appendChild(renderer.domElement);
-          renderers.push(renderer);
-    
-          // Add lights
-          const ambientLight = new THREE.AmbientLight(0xcccccc, 0.6);
-          scene.add(ambientLight);
-    
-          const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-          directionalLight.position.set(1, 1, 1);
-          scene.add(directionalLight);
-    
-          const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.6);
-          fillLight.position.set(-1, -1, -1);
-          scene.add(fillLight);
-    
-          // Load the model (home scene index = 0)
-          loadModel(scene, camera, renderer, 0);
-        }
-    
-        function initContentScene(index) {
-          // Create scene
-          const scene = new THREE.Scene();
-          scenes.push(scene);
-    
-          // Setup camera for content slide
-          const camera = new THREE.PerspectiveCamera(45, window.innerWidth / 2 / window.innerHeight, 0.1, 1000);
-          camera.position.set(0, 0, 5);
-          cameras.push(camera);
-    
-          // Setup renderer sized to the slide's model container
-          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-          const modelContainer = document.querySelectorAll('.model-container')[index - 1];
-          const width = modelContainer ? modelContainer.offsetWidth : window.innerWidth / 2;
-          const height = modelContainer ? modelContainer.offsetHeight : window.innerHeight;
-          renderer.setSize(width, height);
-          renderer.setClearColor(0x000000, 0);
-          document.getElementById(`canvas-container-${index}`).appendChild(renderer.domElement);
-          renderers.push(renderer);
-    
-          // Lights for content slide
-          const ambientLight = new THREE.AmbientLight(0xcccccc, 0.5);
-          scene.add(ambientLight);
-    
-          const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-          directionalLight.position.set(1, 1, 1);
-          scene.add(directionalLight);
-    
-          const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.8);
-          fillLight.position.set(-1, -1, -1);
-          scene.add(fillLight);
-    
-          // Model for content slides will be added after main model loads (cloned)
-        }
-    
-        function loadModel(scene, camera, renderer, index) {
-  const loader = new THREE.GLTFLoader();
-  const dracoLoader = new THREE.DRACOLoader();
-
-  dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
-  loader.setDRACOLoader(dracoLoader);
-
-  loader.load(
-    'Men-XS.glb',
-    function (gltf) {
-      shirtModel = gltf.scene;
-
-      // --- Home model adjustments ---
-      if (index === 0) {
-        // Make model smaller
-        const homeScale = 0.25;  // decreased from 0.35
-        shirtModel.scale.set(homeScale, homeScale, homeScale);
-
-        // Move model lower on the screen
-        shirtModel.position.set(0, -3.5, 0); // slightly lower than before
-
-        // Keep front-facing
-        shirtModel.rotation.set(0, 0, 0);
-
-        scene.add(shirtModel);
-
-        // Frame camera to model
-        const box = new THREE.Box3().setFromObject(shirtModel);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const fov = camera.fov * (Math.PI / 180);
-        const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
-        camera.position.set(center.x, center.y, center.z + cameraDist);
-        camera.lookAt(center);
-      }
-
-      // Clone for content slides (1..4) remains unchanged
-      for (let i = 1; i <= 4; i++) {
-        const clonedModel = shirtModel.clone(true);
-        clonedModel.rotation.set(0, 0, 0);
-
-        if (i === 1) {
-          clonedModel.scale.set(2.5, 2.5, 2.5);
-          clonedModel.position.set(0, -1.0, 0);
-        } else {
-          clonedModel.scale.set(5.5, 5.5, 5.5);
-          clonedModel.position.set(0, -1.3, 0);
-        }
-
-        applyModelVariation(clonedModel, i);
-
-        if (scenes[i]) {
-          scenes[i].add(clonedModel);
-
-          const contentCamera = cameras[i];
-          const box = new THREE.Box3().setFromObject(clonedModel);
-          const size = box.getSize(new THREE.Vector3());
-          const center = box.getCenter(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z);
-          const fov = contentCamera.fov * (Math.PI / 180);
-          const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 2.2;
-          contentCamera.position.set(center.x, center.y, center.z + cameraDist);
-          contentCamera.lookAt(center);
-        }
-      }
-
-      // Initial render
-      for (let i = 0; i < renderers.length; i++) {
-        if (renderers[i] && cameras[i] && scenes[i]) {
-          renderers[i].render(scenes[i], cameras[i]);
-        }
-      }
-    },
-    function (xhr) {
-      if (xhr && xhr.total) {
-        console.log(((xhr.loaded / xhr.total) * 100).toFixed(2) + '% loaded');
-      }
-    },
-    function (error) {
-      console.error('Error loading model:', error);
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KINETIK - Custom Project & Discover</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,800;1,800&family=Inter:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <!-- THREE CORE -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+  <!-- GSAP for animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #1a1a1a;
+      color: white; min-height: 100vh; position: relative;
+      scroll-behavior: smooth;
     }
-  );
+    body::before, body::after {
+      content: ''; position: fixed; z-index: -1; left: 0; top: 0; width: 100vw; height: 100vh;
+      pointer-events: none;
+    }
+    body::before {
+      background-image: linear-gradient(rgba(30,30,30,0.9) 1px, transparent 1px),linear-gradient(90deg,rgba(30,30,30,0.9) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    body::after {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
+      opacity: 0.5;
+    }
+    html,body { width: 100%; height: 100%; }
+
+    /* ---------------- HERO SECTION ---------------- */
+    .hero-section {
+  position: relative;
+  width: 100vw;
+  height: calc(95vh - 50px); /* Subtract header height */
+  overflow: hidden;
+  scroll-snap-align: start;
+  top: 60px; /* Push down by header height */
+}
+    .scroll-container {
+      position: absolute;
+      top: 0; left: 0; width: 500%; height: 100%;
+      display: flex; flex-wrap: nowrap;
+      transition: transform 0.8s cubic-bezier(0.645,0.045,0.355,1);
+      user-select: none; -webkit-user-drag: none; touch-action: pan-y;
+    }
+    .slide {
+      flex: 0 0 20%; width: 20%; height: 100%; display: flex; position: relative;
+    }
+    .home-slide { flex-direction: column; align-items: center; justify-content: space-between; }
+    .home-content {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-grow: 1;
+  width: 100%;
+  margin-top: 0; /* Removed negative margin */
+  height: 90%; /* Full height of hero */
+}    #home-canvas-container { position: absolute; width: 100%; height: 100%; z-index: 1; }
+.text-overlay {
+  display: flex;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 120px;
+  max-width: 1400px;
+  margin: 0 auto;
+  transform: translateX(0); /* Removed the 60px shift */
+  align-items: center; /* Center vertically */
+  height: 100%; /* Take full height */
+}    .left-text,.right-text { font-weight: 800; font-style: italic; text-transform: uppercase;}
+    .left-text { font-size: 80px; line-height: 80px; text-align: right; margin-right: 40px; max-width: 300px; }
+    .right-text { font-size: 110px; line-height: 110px; text-align: left; margin-left: 50px; max-width: 400px;}
+    .button-container {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 30px; /* Reduced from 50px */
+  position: relative;
+  z-index: 2;
+  padding-bottom: 20px;
+}    .get-started { font-family: 'JetBrains Mono', monospace; font-size: 23.86px; line-height: 28.23px; font-weight: 400; padding: 15px 40px; border: 1px solid white; background: transparent; color: white; cursor: pointer; transition: all 0.3s ease;}
+    .get-started:hover { background-color: rgba(255,255,255,0.1);}
+    .content-slide {
+  padding-top: 40px; /* Reduced from 80px */
+}
+    .slide-content { width: 100%; height: 100%; display: flex; padding: 0 80px; }
+    .model-container { flex: 0 0 50%; position: relative; display: flex; align-items: center; justify-content: flex-start;}
+    .canvas-container { width: 100%; height: 100%; }
+    .text-container { flex: 0 0 50%; display: flex; flex-direction: column; justify-content: center; padding-left: 60px;}
+    .slide-number,.slide-title,.slide-description { font-family: 'JetBrains Mono', monospace; font-weight: 400;}
+    .slide-number { font-size: 23.67px; line-height: 35.5px; margin-bottom: 15px;}
+    .slide-title { font-size: 23.67px; line-height: 35.5px; margin-bottom: 30px;}
+    .slide-description { font-size: 23.75px; line-height: 32.43px; max-width: 500px; margin-bottom: 40px;}
+    .scroll-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 15.4px;
+  font-weight: 400;
+  text-transform: uppercase;
+  position: fixed;
+  bottom: 20px;
+  left: 40px;
+  z-index: 1000;
+}   .progress-container {
+  position: fixed;
+  bottom: 20px;
+  right: 40px;
+  z-index: 1000;
+  display: flex;
+  gap: 10px;
+}
+.progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid white;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.progress-dot.active {
+  background-color: white;
+}
+    @media (max-width:1400px) {
+      .text-overlay { padding: 0 80px;}
+      
+      .left-text { font-size: 70px; line-height: 70px; margin-right: 30px;}
+      .right-text { font-size: 90px; line-height: 90px; margin-left: 50px;}
+      .slide-content { padding: 0 60px;}
+    }
+    @media (max-width:1200px) {
+      .text-overlay { padding: 0 60px;}
+      .slide-content {
+    padding: 0 40px;
+    padding-top: 40px; /* Added to maintain spacing */
+  }
+      .left-text { font-size:60px; line-height:60px; margin-right:20px; max-width:250px;}
+      .right-text { font-size:80px; line-height:80px; margin-left:40px; max-width:300px;}
+      .slide-content { padding: 0 40px;}
+      .text-container { padding-left:30px;}
+    }
+    @media (max-width:992px) {
+      .text-overlay { padding: 0 40px;}
+      .left-text { font-size:50px; line-height:50px; max-width:200px;}
+      .right-text { font-size:65px; line-height:65px; max-width:250px;}
+      .slide-content { flex-direction:column; padding-top:100px;}
+      .model-container { height:40vh; flex:0 0 40vh;}
+      .text-container { padding-left:0; padding-top:30px;}
+      .header {
+    height: 50px; /* Smaller header on mobile */
+  }
+  
+  .logo-image {
+    width: 140px; /* Smaller logo on mobile */
+  }
+  
+  .hero-section {
+    height: calc(100vh - 50px);
+    top: 50px;
+  }
+  
+  .text-overlay {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 20px;
+    justify-content: center; /* Center content vertically */
+    gap: 20px; /* Space between left and right text */
+  }
+  
+  .left-text, .right-text {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  transform-style: preserve-3d;
+}
+  
+  .content-slide {
+    padding-top: 60px; /* Adjust for mobile */
+  }
+    }
+    @media (max-width:768px) {
+      .text-overlay { flex-direction:column; align-items:center; padding:0 20px; transform:translateX(0);}
+      .left-text,.right-text { text-align:center; font-size:60px; line-height:60px;}
+      .right-text { margin-top:20px;}
+      .slide-title,.slide-number { font-size:20px; line-height:28px;}
+      .slide-description { font-size:18px; line-height:26px;}
+        .button-container {
+    margin-bottom: 20px;
+  }
+  
+  .get-started {
+    padding: 12px 30px; /* Slightly smaller button */
+    font-size: 20px;
+  }
+    }
+    @media (max-width:480px) {
+      .left-text,.right-text { font-size:40px; line-height:40px;}
+      .get-started { font-size:18px; padding:10px 30px;}
+    }
+
+    /* -------------------- MAIN PAGE BELOW HERO ----------------- */
+    main.main-container { width:100%; max-width:1400px; margin:0 auto; padding:50px 20px; background:transparent;}
+    .header {
+  text-align: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  z-index: 1000;
+  padding: 8px 0; /* Reduced from 10px 0 */
+  position: relative;
+  height: 60px; /* Fixed height for header */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0; /* Removed margins */
+  height: 100%; /* Take full height of header */
+}
 
-        function applyModelVariation(model, index) {
-          // Apply different materials/colors per slide
-          model.traverse(function(child) {
-            if (child.isMesh && child.material) {
+.logo-image {
+  display: block;
+  width: 180px; /* Reduced from 240px */
+  height: auto;
+  object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
+}
+    .page-title { font-family: 'JetBrains Mono', monospace; font-weight:400; font-size:40px; line-height:28.23px; text-align:center; margin-bottom:50px;}
+    .category-filters { display:flex; justify-content: center; flex-wrap: wrap; gap:10px; margin-bottom:60px;}
+    .category-button { padding:12px 25px; background:#333; border-radius:30px; font-family:'JetBrains Mono',monospace; font-weight:400; font-size:14px; transition: background 0.3s; cursor:pointer;}
+    .category-button.active {background:#f8971d; color:#000;}
+    .category-button:hover:not(.active) {background:#444;}
+    .product-grid { display: grid; grid-template-columns: repeat(4,1fr); gap:20px; margin-bottom:80px;}
+    .product-card { background:#222; border-radius:5px; overflow:hidden; transition:transform 0.3s, box-shadow 0.3s; height:350px; position:relative;}
+    .product-card:hover {transform:translateY(-5px); box-shadow:0 10px 20px rgba(0,0,0,0.3);}
+    .product-card:hover::after { content:""; position:absolute; top:0; right:0; bottom:0; left:0; border:2px solid #21e786; border-radius:5px; pointer-events:none;}
+    .product-image-container {width:100%;height:280px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;}
+    .product-image-container img {width:100%;height:100%;object-fit:contain;object-position:center center;transition:transform 0.4s;}
+    .product-card:hover img {transform:scale(1.06);}
+    .product-info,.product-name {display:none;}
+    @media (max-width:1200px) {.product-grid { grid-template-columns: repeat(3,1fr); } }
+    @media (max-width:992px) {.product-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width:576px) {.product-grid { grid-template-columns: 1fr; } .category-button { font-size:12px; padding:8px 16px;} .page-title {font-size:30px;} }
+
+    /* ---- Video showcase ---- */
+    .video-showcase-section { 
+      width:100%; 
+      max-width:1400px; 
+      margin:0 auto 120px; 
+      padding:0 20px;
+      position: relative;
+      min-height: 100vh; /* Space for the scroll animation */
+      overflow: hidden;
+    }
+    .video-wrapper {
+      position: absolute;
+      width: 30vw;
+      height: 40vh;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #000;
+      top: 10vh;
+      left: 10vw;
+      transform-origin: center center;
+      z-index: 10;
+    }
+    .showcase-video { 
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+    .video-wrapper::after {
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(to bottom,rgba(0,0,0,0.15) 0%,rgba(0,0,0,0.45) 60%,rgba(0,0,0,0.85) 100%);
+      pointer-events:none;
+    }
+    .video-overlay {
+      position:absolute;
+      inset:0;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      padding:40px 50px;
+      z-index:2;
+    }
+    .video-brand { font-size:44px; font-weight:800; letter-spacing:3px;}
+    .video-tagline { font-size:16px; opacity:0.9; margin-top:8px;}
+    
+    .video-content {
+      position: relative;
+      margin-left: auto;
+      max-width: 450px;
+      padding: 50px;
+      z-index: 5;
+    }
+    
+    .video-content h2 {
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+    
+    .video-content p {
+      font-size: 18px;
+      line-height: 1.6;
+      opacity: 0.9;
+      margin-bottom: 30px;
+    }
+    
+    .video-cta {
+      display: inline-block;
+      padding: 12px 25px;
+      background: #f8971d;
+      color: #000;
+      border-radius: 30px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 400;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .video-cta:hover {
+      background: #ffb04d;
+      transform: translateY(-2px);
+    }
+    
+    @media (max-width:1200px) {
+      .video-brand{font-size:36px;}
+      .video-content {max-width: 400px; padding: 40px;}
+      .video-content h2 {font-size: 28px;}
+    }
+    
+    @media (max-width:992px) {
+      .video-overlay{padding:30px;}
+      .video-brand{font-size:30px;}
+      .video-content {max-width: 350px; padding: 30px;}
+      .video-content h2 {font-size: 24px;}
+      .video-content p {font-size: 16px;}
+    }
+    
+    @media (max-width:576px) {
+      .video-wrapper{height:260px; border-radius:10px;}
+      .video-overlay{padding:20px;}
+      .video-brand{font-size:22px;}
+      .video-tagline{font-size:13px;}
+      .video-content {padding: 20px; max-width: 100%;}
+      .video-cta {padding: 10px 20px; font-size: 14px;}
+    }
+
+    /* ---- Testimonials ---- */
+    .testimonials-section {margin-top:100px;margin-bottom:120px;position:relative;min-height:700px;overflow:hidden;}
+    .testimonials-title {font-family:'JetBrains Mono',monospace;font-weight:400;font-size:40px;line-height:28.23px;text-align:center;margin-bottom:80px;}
+    .testimonials-carousel-container {position:relative;width:100%;padding:40px 0;}
+    .testimonials-carousel {display:flex;transition:transform 0.5s ease;margin-left:50px;padding-bottom:40px;}
+    .testimonial-card {background:rgba(20,20,20,0.85);backdrop-filter:blur(8px);border-radius:8px;padding:30px;min-height:280px;display:flex;flex-direction:column;justify-content:space-between;width:380px;margin-right:30px;flex-shrink:0;box-shadow:0 10px 30px rgba(0,0,0,0.6);transition:transform 0.5s,opacity 0.5s;}
+    .testimonial-card.active {opacity:1;}
+    .testimonial-card.inactive {opacity:0.5;}
+    .testimonial-text {font-size:14px;line-height:1.6;margin-bottom:30px;}
+    .testimonial-rating {color:#f8971d;font-size:16px;margin-bottom:15px;}
+    .testimonial-author {display:flex;align-items:center;}
+    .testimonial-avatar {width:50px;height:50px;border-radius:50%;overflow:hidden;margin-right:15px;}
+    .testimonial-avatar img {width:100%;height:100%;object-fit:cover;}
+    .testimonial-name {font-size:16px;font-weight:bold;}
+    .testimonial-position {font-size:12px;opacity:0.7;}
+    .carousel-controls {position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:10px;}
+    .carousel-dot {width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.3);cursor:pointer;transition:background 0.3s;}
+    .carousel-dot.active {background:#f8971d;}
+    .carousel-arrow {position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;transition:background 0.3s;}
+    .carousel-arrow:hover {background:rgba(255,255,255,0.2);}
+    .carousel-prev {left:10px;}
+    .carousel-next {right:10px;}
+    @media (max-width:992px) {.testimonial-card{width:320px;}}
+    @media (max-width:576px) {.testimonial-card{width:280px;} .testimonials-title{font-size:30px;} }
+
+    /* ---- Contact ---- */
+    .contact-section {display:flex;background:rgba(0,0,0,0.35);border-radius:10px;overflow:hidden;margin-bottom:80px;min-height:600px;}
+    .contact-form-container {flex:1;padding:50px;}
+    .contact-title {font-size:28px;font-weight:bold;margin-bottom:10px;}
+    .contact-subtitle {font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:30px;max-width:400px;}
+    .form-group {margin-bottom:20px;}
+    .form-input {width:100%;padding:12px 15px;background:rgba(50,50,50,0.8);border:1px solid rgba(255,255,255,0.1);border-radius:5px;color:white;font-family:'JetBrains Mono',monospace;font-size:14px;}
+    textarea.form-input {resize:vertical;min-height:120px;}
+    .file-upload {position:relative;overflow:hidden;width:100%;border:1px dashed rgba(255,255,255,0.3);border-radius:5px;padding:15px;text-align:center;margin-bottom:20px;cursor:pointer;}
+    .file-upload-text {display:flex;align-items:center;justify-content:center;gap:10px;color:rgba(255,255,255,0.7);}
+    .file-upload input[type="file"] {position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+    .upload-icon {font-size:18px;}
+    .contact-submit-btn {width:100%;padding:15px;background:#333;border:none;border-radius:5px;color:white;font-family:'JetBrains Mono',monospace;font-size:14px;cursor:pointer;transition:background 0.3s;display:flex;align-items:center;justify-content:center;gap:10px;}
+    .contact-submit-btn:hover {background:#444;}
+    .model-preview-container {flex:1;position:relative;background:rgba(20,20,20,0.6);min-height:600px;display:flex;align-items:center;justify-content:center;}
+    .model-canvas-container {width:100%;height:100%;position:absolute;top:0;left:0;object-fit:cover;cursor:pointer;border-radius:12px;}
+    @media (max-width:992px) {.contact-section{flex-direction:column;} .contact-form-container,.model-preview-container{width:100%;}}
+    /* ---- Footer ---- */
+    .footer {background:#1a1a1a;color:white;padding:40px 20px 20px;font-family:'JetBrains Mono',monospace;}
+    .footer-container {display:flex;justify-content:space-between;align-items:center;max-width:1400px;margin:0 auto;margin-bottom:30px;}
+    .footer-brand {display:flex;flex-direction:column;gap:30px;}
+    .footer-logo {font-size:48px;font-weight:400;letter-spacing:2px;}
+    .footer-social {display:flex;flex-direction:column;gap:15px;}
+    .follow-text,.chat-text {font-size:14px;color:#888;}
+    .social-icons,.chat-icons {display:flex;gap:15px;}
+    .icon {width:38px;height:38px;border:1px solid rgba(255,255,255,0.35);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:rgba(255,255,255,0.85);cursor:pointer;transition:all 0.25s;}
+    .icon:hover {background:#444;}
+    .footer-chat {display:flex;flex-direction:column;gap:15px;align-items:center;}
+    .footer-logo-right {width:100px;height:100px;}
+    .footer-copyright {text-align:center;font-size:14px;color:#888;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1);max-width:1400px;margin:0 auto;}
+    @media(max-width:992px){.footer-container{flex-direction:column;gap:30px;text-align:center;} .footer-brand{align-items:center;}}
+    @media(max-width:576px){.footer-logo{font-size:36px;}}
+
+    /* ---- Modal for video ---- */
+    .video-modal {display:none;position:fixed;z-index:9999;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;}
+    .video-modal video {max-width:90%;max-height:90%;border-radius:12px;}
+    .video-modal-close {position:absolute;top:20px;right:40px;font-size:40px;color:white;cursor:pointer;font-weight:bold;}
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo"><img src="kinetic_logo.png" alt="KINETIK logo" class="logo-image" loading="lazy" /></div>
+  </header>
+  <!-- HERO SECTION -->
+  <section class="hero-section" id="hero-section">
+    <div class="scroll-container" id="scroll-container">
+      <div class="slide home-slide" id="slide-0">
+        <div class="home-content">
+          <div id="home-canvas-container"></div>
+          <div class="text-overlay">
+            <div class="left-text">START<br>CUSTOM</div>
+            <div class="right-text">YOUR<br>PROJECT</div>
+          </div>
+        </div>
+       
+      </div>
+      <div class="slide content-slide" id="slide-1">
+        <div class="slide-content">
+          <div class="model-container"><div id="canvas-container-1" class="canvas-container"></div></div>
+          <div class="text-container">
+            <div class="slide-number">01.</div>
+            <div class="slide-title">The Inspiration</div>
+            <div class="slide-description">
+              Tell us about your intention, what you would like to convey, and everything that represents you as a group. Any premise is good for us to conceptualize a design as personalized as possible.
+            </div>
+            <button class="get-started">Get Started</button>
+          </div>
+        </div>
+      </div>
+      <div class="slide content-slide" id="slide-2">
+        <div class="slide-content">
+          <div class="model-container"><div id="canvas-container-2" class="canvas-container"></div></div>
+          <div class="text-container">
+            <div class="slide-number">02.</div>
+            <div class="slide-title">The Design</div>
+            <div class="slide-description">
+              Our team will create a unique design based on your inspiration. We focus on translating your vision into wearable art, ensuring that every detail captures the essence of your project.
+            </div>
+            <button class="get-started">Next Step</button>
+          </div>
+        </div>
+      </div>
+      <div class="slide content-slide" id="slide-3">
+        <div class="slide-content">
+          <div class="model-container"><div id="canvas-container-3" class="canvas-container"></div></div>
+          <div class="text-container">
+            <div class="slide-number">03.</div>
+            <div class="slide-title">The Material</div>
+            <div class="slide-description">
+              Choose from our premium selection of fabrics and materials. Each option provides different textures, durability, and comfort levels to ensure your design looks and feels exactly as you imagined.
+            </div>
+            <button class="get-started">Select Materials</button>
+          </div>
+        </div>
+      </div>
+      <div class="slide content-slide" id="slide-4">
+        <div class="slide-content">
+          <div class="model-container"><div id="canvas-container-4" class="canvas-container"></div></div>
+          <div class="text-container">
+            <div class="slide-number">04.</div>
+            <div class="slide-title">The Production</div>
+            <div class="slide-description">
+              Once your design is finalized, our skilled craftspeople bring it to life using state-of-the-art equipment and techniques. We ensure precision, quality, and attention to detail throughout the manufacturing process.
+            </div>
+            <button class="get-started">Complete Order</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-text">SCROLL &darr;</div>
+  </section>
+  <!-- <div class="progress-container">
+    <div class="progress-dot active" data-slide="0"></div>
+    <div class="progress-dot" data-slide="1"></div>
+    <div class="progress-dot" data-slide="2"></div>
+    <div class="progress-dot" data-slide="3"></div>
+    <div class="progress-dot" data-slide="4"></div>
+  </div> -->
+  <!-- MAIN PAGE -->
+  <main class="main-container" id="main-section">
+  
+    <h1 class="page-title">Discover Custom Products</h1>
+    <div class="category-filters" id="category-filters">
+      <div class="category-button active" data-category="all">All Categories</div>
+      <div class="category-button" data-category="Running">Running</div>
+      <div class="category-button" data-category="Cycling">Cycling</div>
+      <div class="category-button" data-category="Apparel">Apparel</div>
+      <div class="category-button" data-category="Sport">Sport</div>
+      <div class="category-button" data-category="Music">Music</div>
+    </div>
+    <div class="product-grid" id="product-grid">
+      <div class="product-card highlighted" data-category="Running">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-01-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Cycling">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-01-1.jpg" alt="MVP Crew">
+        </div>
+      </div>
+      <div class="product-card" data-category="Apparel">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-02-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Sport">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-03-1.jpg" alt="Tail SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Running">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-04-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Cycling">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-05-1.jpg" alt="MVP Crew">
+        </div>
+      </div>
+      <div class="product-card" data-category="Music">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-06-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Apparel">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-07-1.jpg" alt="Tail SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Music">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-08-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Sport">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-09-1.jpg" alt="MVP Crew">
+        </div>
+      </div>
+      <div class="product-card" data-category="Running">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-10-1.jpg" alt="Red SKELATON">
+        </div>
+      </div>
+      <div class="product-card" data-category="Apparel">
+        <div class="product-image-container">
+          <img src="assets/Banners/Men-11-1.jpg" alt="Tail SKELATON">
+        </div>
+      </div>
+    </div>
+    <section class="video-showcase-section" id="video-showcase">
+      <div class="video-wrapper" id="video-wrapper">
+        <video class="showcase-video" src="VIDÉO KINETIK CUSTOM.mp4" autoplay muted loop playsinline></video>
+        <div class="video-overlay">
+          <div class="video-brand">KINETIK</div>
+          <div class="video-tagline">Support all ambitions.</div>
+        </div>
+      </div>
+      <div class="video-content" id="video-content">
+        <h2>Experience the KINETIK Difference</h2>
+        <p>We combine cutting-edge technology with expert craftsmanship to create custom apparel that performs as good as it looks. Every stitch is purposeful, every design detail intentional.</p>
+
+      </div>
+    </section>
+    <!-- Testimonials Section -->
+    <section class="testimonials-section">
+      <h2 class="testimonials-title">What Our Client Says About You</h2>
+      <div class="testimonials-carousel-container">
+        <div class="carousel-arrow carousel-prev" id="testimonial-prev">&#8592;</div>
+        <div class="carousel-arrow carousel-next" id="testimonial-next">&#8594;</div>
+        <div class="testimonials-carousel" id="testimonials-carousel">
+          <div class="testimonial-card" data-index="0">
+            <div>
+              <div class="testimonial-text">
+                "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
+              </div>
+              <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+            </div>
+            <div class="testimonial-author">
+              <div class="testimonial-avatar">
+                <img src="https://plus.unsplash.com/premium_photo-1690579805307-7ec030c75543?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8cGVyc29uJTIwaWNvbnxlbnwwfHwwfHx8MA%3D%3D" alt="Testimonial avatar"/>
+              </div>
+              <div>
+                <div class="testimonial-name">Williams</div>
+                <div class="testimonial-position">Lead designer</div>
+              </div>
+            </div>
+          </div>
+          <div class="testimonial-card" data-index="1">
+            <div>
+              <div class="testimonial-text">
+                "OHHHH Thanks god !!!! Finally there is someone making it for me to use on my projects. Love ya"
+              </div>
+              <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+            </div>
+            <div class="testimonial-author">
+              <div class="testimonial-avatar">
+                <img src="https://img.freepik.com/free-photo/young-bearded-man-with-striped-shirt_273609-5677.jpg?semt=ais_hybrid&w=740&q=80" alt="Testimonial avatar"/>
+              </div>
+              <div>
+                <div class="testimonial-name">Jane Copper</div>
+                <div class="testimonial-position">Lead designer</div>
+              </div>
+            </div>
+          </div>
+          <div class="testimonial-card" data-index="2">
+            <div>
+              <div class="testimonial-text">
+                "I love this site so much! I simply want to imagine and just beaut for Everything is great! Thanks for making this awesome so much."
+              </div>
+              <div class="testimonial-rating">★ ★ ★ ★ ☆</div>
+            </div>
+            <div class="testimonial-author">
+              <div class="testimonial-avatar">
+                <img src="https://www.shutterstock.com/image-photo/young-asian-woman-professional-entrepreneur-600nw-2127014192.jpg" alt="Testimonial avatar"/>
+              </div>
+              <div>
+                <div class="testimonial-name">Emily</div>
+                <div class="testimonial-position">Designer</div>
+              </div>
+            </div>
+          </div>
+          <div class="testimonial-card" data-index="3">
+            <div>
+              <div class="testimonial-text">
+                "The customization options are incredible. I've ordered multiple items and the quality never disappoints. Highly recommended!"
+              </div>
+              <div class="testimonial-rating">★ ★ ★ ★ ★</div>
+            </div>
+            <div class="testimonial-author">
+              <div class="testimonial-avatar">
+                <img src="https://img.freepik.com/free-photo/handsome-young-cheerful-man-with-arms-crossed_171337-1073.jpg?semt=ais_hybrid&w=740&q=80" alt="Testimonial avatar"/>
+              </div>
+              <div>
+                <div class="testimonial-name">Michael</div>
+                <div class="testimonial-position">Product Manager</div>
+              </div>
+            </div>
+          </div>
+          <div class="testimonial-card" data-index="4">
+            <div>
+              <div class="testimonial-text">
+                "The 3D preview feature is a game-changer. Being able to see my design from all angles before ordering gives me confidence in my purchase."
+              </div>
+              <div class="testimonial-rating">★ ★ ★ ★ ★</div>
+            </div>
+            <div class="testimonial-author">
+              <div class="testimonial-avatar">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTaJ-ImUtVZVd2Zba7U4JXharKm_5xvoOuvfg&s" alt="Testimonial avatar"/>
+              </div>
+              <div>
+                <div class="testimonial-name">Sarah</div>
+                <div class="testimonial-position">Graphic Designer</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-controls" id="testimonial-dots">
+          <div class="carousel-dot" data-index="0"></div>
+          <div class="carousel-dot" data-index="1"></div>
+          <div class="carousel-dot" data-index="2"></div>
+          <div class="carousel-dot" data-index="3"></div>
+          <div class="carousel-dot" data-index="4"></div>
+        </div>
+      </div>
+    </section>
+    <!-- Contact Form Section -->
+    <section class="contact-section">
+      <div class="contact-form-container">
+        <div class="contact-title">Let's connect</div>
+        <div class="contact-subtitle">Let's align! Reach out and let the magic of collaboration illuminate our skies.</div>
+        <form id="contact-form">
+          <div class="form-group"><input type="text" class="form-input" id="name" placeholder="Name" required></div>
+          <div class="form-group"><input type="email" class="form-input" id="email" placeholder="Email" required></div>
+          <div class="form-group"><input type="text" class="form-input" id="project-type" placeholder="Project Type" required></div>
+          <div class="file-upload">
+            <div class="file-upload-text"><span class="upload-icon">↑</span><span>Upload File</span></div>
+            <input type="file" id="file-upload">
+          </div>
+          <div class="form-group"><textarea class="form-input" id="message" placeholder="Message" rows="4" required></textarea></div>
+          <button type="submit" class="contact-submit-btn">Send it to the moon <span>→</span></button>
+        </form>
+      </div>
+      <div class="model-preview-container">
+        <video id="contact-video" class="model-canvas-container" autoplay muted loop playsinline>
+          <source src="Founer_video.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    </section>
+    <!-- Modal for fullscreen video -->
+    <div id="video-modal" class="video-modal">
+      <span class="video-modal-close">&times;</span>
+      <video id="modal-video" controls>
+        <source src="Founer_video.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+    <footer class="footer">
+      <div class="footer-container">
+        <div class="footer-brand">
+          <div class="footer-logo">KINETIK</div>
+          <div class="footer-social">
+            <div class="follow-text">Follow us</div>
+            <div class="social-icons">
+              <i class="fa-brands fa-facebook-f icon"></i>
+              <i class="fa-brands fa-google-plus-g icon"></i>
+              <i class="fa-brands fa-instagram icon"></i>
+              <i class="fa-brands fa-youtube icon"></i>
+            </div>
+          </div>
+        </div>
+        <div class="social-icons">
+          <i class="fa-brands fa-whatsapp icon"></i>
+          <i class="fa-brands fa-telegram icon"></i>
+          <i class="fa-brands fa-whatsapp icon"></i>
+        </div>
+      </div>
+      <div class="footer-copyright">
+        © 2025 — KINETIK
+      </div>
+    </footer>
+  </main>
+ <script>
+  // Register GSAP plugins
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ----------- HERO CAROUSEL JS WITH IMPROVED SLEEVE ANIMATION ----------- //
+  let scenes = [], cameras = [], renderers = [];
+  let shirtModels = []; // Array to hold all model references
+  let mixers = []; // Array for animation mixers
+  let skeletons = []; // Array to store skeletons for direct bone manipulation
+  let boneCaches = []; // Store bone references for each model
+  let clock = new THREE.Clock();
+  let currentSlide = 0;
+  let previousSlide = 0; // Track previous slide for animation direction
+  let isScrolling = false;
+  let isDragging = false;
+  let startX = 0;
+  let dragDeltaX = 0;
+  let transitionInProgress = false; // Flag to track slide transitions
+  let autoSwipeInterval;
+let autoSwipeDelay = 5000; // 5 seconds between slides
+let isPaused = false;
+  // Bone mapping for animation targeting - expanded for improved sleeve animations
+  const BONE_MAPPING = {
+    LEFT_SHOULDER: 'L_Shoulder',
+    RIGHT_SHOULDER: 'R_Shoulder',
+    // Expanded arm bone list for more detailed animations
+    LEFT_ARM: ['L_Arm1', 'L_Arm2', 'L_Arm3', 'L_Arm4'],
+    RIGHT_ARM: ['R_Arm1', 'R_Arm2', 'R_Arm3', 'R_Arm4'],
+    // Additional bones that might help with cloth movement
+    LEFT_CLAVICLE: 'L_Clavicle',
+    RIGHT_CLAVICLE: 'R_Clavicle',
+    LEFT_HAND: 'L_Hand',
+    RIGHT_HAND: 'R_Hand',
+    NECK: ['joint12', 'joint4'],
+    SPINE: ['joint11', 'joint13', 'joint14', 'joint2', 'joint8', 'joint8.001'],
+    ROOT: 'joint1',
+    // Additional bones for cloth/garment movement
+    CHEST: 'Chest',
+    TORSO: ['Torso', 'Torso_Lower', 'Torso_Upper'],
+    LEFT_SLEEVE_BONES: ['L_Sleeve1', 'L_Sleeve2', 'L_Sleeve3', 'L_Sleeve_End'],
+    RIGHT_SLEEVE_BONES: ['R_Sleeve1', 'R_Sleeve2', 'R_Sleeve3', 'R_Sleeve_End'],
+    SHIRT_BOTTOM: ['Shirt_Bottom_L', 'Shirt_Bottom_R', 'Shirt_Bottom_Center']
+  };
+
+  function initHeroCarousel() {
+    // Initialize Three.js scenes for each slide
+    for (let i = 0; i <= 4; i++) {
+      initScene(i);
+    }
+    setupDragEvents();
+    setupProgressDots();
+    window.addEventListener('resize', onWindowResizeHero);
+    animateHero();
+  }
+  setTimeout(() => {
+    startAutoSwipe();
+  }, 2000); 
+  document.querySelectorAll('.slide .get-started').forEach(button => {
+  button.addEventListener('click', () => {
+    document.getElementById('main-section').scrollIntoView({behavior: 'smooth'});
+  });
+});
+  function initScene(index) {
+    // Find appropriate container
+    let container;
+    if (index === 0) {
+      container = document.getElementById('home-canvas-container');
+    } else {
+      container = document.getElementById(`canvas-container-${index}`);
+    }
+    
+    // Determine width/height
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    if (index > 0) {
+      const modelContainer = document.querySelectorAll('.model-container')[index-1];
+      if (modelContainer) {
+        width = modelContainer.offsetWidth || width;
+        height = modelContainer.offsetHeight || height;
+      }
+    }
+    
+    // Setup scene, camera, renderer
+    const scene = new THREE.Scene(); 
+    scenes.push(scene);
+    
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000); 
+    cameras.push(camera);
+    camera.position.set(0, 0, 5);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
+    renderers.push(renderer);
+    container.appendChild(renderer.domElement);
+
+    // Enhanced lighting setup for better fabric/cloth visuals
+    scene.add(new THREE.AmbientLight(0xcccccc, 0.8)); // Increased ambient light
+
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.2); // Increased brightness
+    mainLight.position.set(1, 1, 1);
+    scene.add(mainLight);
+
+    const fillLight = new THREE.DirectionalLight(0x2be8f0, 0.8); // Increased fill light
+    fillLight.position.set(-1, -1, -1);
+    scene.add(fillLight);
+    
+    // Add a stronger rim light to highlight edges of the fabric
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.7); // Increased for better edge definition
+    rimLight.position.set(0, 0, -1);
+    scene.add(rimLight);
+
+    // Improved spotlight for depth
+    const spotLight = new THREE.SpotLight(0xffffff, 0.5); // Brighter
+    spotLight.position.set(0, 5, 2);
+    spotLight.angle = Math.PI / 6;
+    spotLight.penumbra = 0.7; // More diffused
+    spotLight.castShadow = true; // Enable shadows
+    scene.add(spotLight);
+
+    // Load model with improved cloth physics setup
+    loadModel(index, scene, camera);
+  }
+
+  function loadModel(index, scene, camera) {
+    const loader = new THREE.FBXLoader();
+    
+    loader.load(
+      'Women-WM.fbx',
+      function(fbx) {
+        // Create a clone if needed to avoid reference issues
+        const model = index === 0 ? fbx : THREE.SkeletonUtils.clone(fbx);
+        
+        // Setup model scale and position
+        model.scale.set(0.25, 0.25, 0.25);
+        model.position.set(0, -1.0, 0);
+        model.rotation.set(0, 0, 0);
+        
+        // Store model reference
+        shirtModels[index] = model;
+        
+        // Find and cache all bones for animation with improved logging
+        let boneCache = {};
+        let boneNames = [];
+        model.traverse(function(child) {
+          if (child.isBone) {
+            boneCache[child.name] = child;
+            boneNames.push(child.name);
+          }
+          
+          // Enhance mesh materials for better cloth appearance
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            
+            // Add cloth-like shading to materials
+            if (child.material) {
+              // If it's an array of materials
               if (Array.isArray(child.material)) {
-                child.material = child.material.map(mat => mat.clone());
                 child.material.forEach(mat => {
-                  colorMaterial(mat, index);
+                  enhanceMaterial(mat);
                 });
               } else {
-                child.material = child.material.clone();
-                colorMaterial(child.material, index);
+                // Single material
+                enhanceMaterial(child.material);
               }
             }
-          });
-        }
-    
-        function colorMaterial(material, index) {
-          switch(index) {
-            case 1:
-              material.color = new THREE.Color(0x2be8f0); // Cyan
-              break;
-            case 2:
-              material.color = new THREE.Color(0xff5733); // Orange-red
-              break;
-            case 3:
-              material.color = new THREE.Color(0x33ff57); // Green
-              break;
-            case 4:
-              material.color = new THREE.Color(0x5733ff); // Purple
-              break;
           }
-        }
-    
-        function handleScroll(e) {
-          e.preventDefault();
-    
-          if (isScrolling) return;
-    
-          // Determine scroll direction
-          const delta = Math.max(-1, Math.min(1, e.deltaY || -e.detail));
-    
-          // Prevent too rapid scrolling
-          isScrolling = true;
-    
-          // Determine next slide based on scroll direction
-          if (delta > 0 && currentSlide < 4) {
-            // Scroll down/right
-            currentSlide++;
-            scrollToSlide(currentSlide);
-          } else if (delta < 0 && currentSlide > 0) {
-            // Scroll up/left
-            currentSlide--;
-            scrollToSlide(currentSlide);
-          } else {
-            isScrolling = false;
+        });
+        
+        // Log available bones for debugging (commented out for production)
+        // console.log(`Model ${index} bones:`, boneNames);
+        
+        // Store bone cache for this model
+        boneCaches[index] = boneCache;
+        
+        // Find and store skeleton for animation
+        let skeleton = null;
+        model.traverse(function(child) {
+          if (child.isSkinnedMesh) {
+            skeleton = child.skeleton;
           }
-    
-          // Update active dot
-          updateActiveDot();
-    
-          // Reset scroll lock after animation completes
-          setTimeout(() => {
-            isScrolling = false;
-          }, 1000);
+        });
+        skeletons[index] = skeleton;
+        
+        // Set up mixer for potential animations
+        const mixer = new THREE.AnimationMixer(model);
+        mixers[index] = mixer;
+        
+        // Add to scene
+        scene.add(model);
+        
+        // Center camera on model
+        fitCameraToModel(model, camera);
+        
+        // Play gentle initial animation for the current slide
+        if (index === currentSlide) {
+          playBreathingAnimation(index);
         }
+      },
+      undefined,
+      function(err) { console.error('Error loading model:', err); }
+    );
+  }
+
+  // Helper function to enhance materials for better cloth appearance
+  function enhanceMaterial(material) {
+    if (!material) return;
     
-        function setupTouchEvents() {
-          let touchStartX = 0;
-          let touchEndX = 0;
+    material.roughness = 0.7; // Fabric-like roughness
+    material.metalness = 0.1; // Low metalness for fabric
     
-          document.addEventListener('touchstart', function(e) {
-            touchStartX = e.changedTouches[0].screenX;
-          }, false);
+    // Increase normal map influence if it exists
+    if (material.normalMap) {
+      material.normalScale.set(1.5, 1.5); // Enhance normal effect
+    }
     
-          document.addEventListener('touchend', function(e) {
-            if (isScrolling) return;
+    // Add subtle subsurface scattering if the material supports it
+    if (material.type === 'MeshPhysicalMaterial') {
+      material.clearcoat = 0.1; // Subtle sheen
+      material.clearcoatRoughness = 0.8;
+      if (material.color.getHex() !== 0xffffff) { // If not white
+        material.emissive.set(material.color).multiplyScalar(0.05); // Subtle self-illumination
+      }
+    }
+  }
+
+  function playBreathingAnimation(index) {
+    if (!shirtModels[index] || !boneCaches[index]) return;
     
-            touchEndX = e.changedTouches[0].screenX;
+    // Access the bone cache for this model
+    const bones = boneCaches[index];
     
-            // Determine swipe direction
-            if (touchStartX - touchEndX > 50 && currentSlide < 4) {
-              // Swipe left (next)
-              currentSlide++;
-              scrollToSlide(currentSlide);
-              isScrolling = true;
-            } else if (touchEndX - touchStartX > 50 && currentSlide > 0) {
-              // Swipe right (previous)
-              currentSlide--;
-              scrollToSlide(currentSlide);
-              isScrolling = true;
-            }
+    // Enhanced breathing motion with more prominent cloth movement
+    const spineRotations = {
+      start: { x: 0, y: 0, z: 0 },
+      inhale: { x: 0.02, y: 0, z: 0 }, // Increased amplitude
+      exhale: { x: -0.015, y: 0, z: 0 } // Increased amplitude
+    };
     
-            // Update active dot
-            updateActiveDot();
-    
-            // Reset scroll lock after animation completes
-            if (isScrolling) {
-              setTimeout(() => {
-                isScrolling = false;
-              }, 1000);
-            }
-          }, false);
-        }
-    
-        function setupProgressDots() {
-          const dots = document.querySelectorAll('.progress-dot');
-    
-          dots.forEach(dot => {
-            dot.addEventListener('click', () => {
-              if (isScrolling) return;
-    
-              const slideIndex = parseInt(dot.getAttribute('data-slide'));
-              currentSlide = slideIndex;
-              scrollToSlide(currentSlide);
-    
-              // Update active dot
-              updateActiveDot();
-    
-              // Set scroll lock during animation
-              isScrolling = true;
-              setTimeout(() => {
-                isScrolling = false;
-              }, 1000);
-            });
-          });
-        }
-    
-        function scrollToSlide(index) {
-          const scrollContainer = document.getElementById('scroll-container');
-          const translateX = -index * 20; // Each slide is 20% width
-    
-          scrollContainer.style.transform = `translateX(${translateX}%)`;
-        }
-    
-        function updateActiveDot() {
-          const dots = document.querySelectorAll('.progress-dot');
-    
-          dots.forEach((dot, index) => {
-            if (index === currentSlide) {
-              dot.classList.add('active');
-            } else {
-              dot.classList.remove('active');
-            }
-          });
-        }
-    
-        function onWindowResize() {
-          // Update home scene
-          if (cameras[0]) {
-            cameras[0].aspect = window.innerWidth / window.innerHeight;
-            cameras[0].updateProjectionMatrix();
+    // Apply enhanced breathing animation to spine bones
+    BONE_MAPPING.SPINE.forEach(boneName => {
+      const bone = bones[boneName];
+      if (!bone) return;
+      
+      // Store original rotation
+      const origRotation = {
+        x: bone.rotation.x,
+        y: bone.rotation.y,
+        z: bone.rotation.z
+      };
+      
+      // Animate breathing cycle with more natural timing
+      const breatheCycle = () => {
+        // Inhale phase - slower inhale
+        animateBoneRotation(bone, 
+          { ...origRotation },
+          { 
+            x: origRotation.x + spineRotations.inhale.x,
+            y: origRotation.y + spineRotations.inhale.y,
+            z: origRotation.z + spineRotations.inhale.z
+          }, 
+          2.5, // Longer duration for more visible movement
+          () => {
+            // Brief hold at full inhale
+            setTimeout(() => {
+              // Exhale phase - faster exhale
+              animateBoneRotation(bone, 
+                { 
+                  x: origRotation.x + spineRotations.inhale.x,
+                  y: origRotation.y + spineRotations.inhale.y,
+                  z: origRotation.z + spineRotations.inhale.z
+                },
+                { 
+                  x: origRotation.x + spineRotations.exhale.x,
+                  y: origRotation.y + spineRotations.exhale.y,
+                  z: origRotation.z + spineRotations.exhale.z
+                }, 
+                2.0, 
+                () => {
+                  // Return to neutral with slight pause
+                  setTimeout(() => {
+                    animateBoneRotation(bone, 
+                      { 
+                        x: origRotation.x + spineRotations.exhale.x,
+                        y: origRotation.y + spineRotations.exhale.y,
+                        z: origRotation.z + spineRotations.exhale.z
+                      },
+                      { ...origRotation }, 
+                      2.2, 
+                      () => {
+                        setTimeout(breatheCycle, 300); // Brief pause before next cycle
+                      }
+                    );
+                  }, 200);
+                }
+              );
+            }, 300);
           }
-          if (renderers[0]) {
-            renderers[0].setSize(window.innerWidth, window.innerHeight);
-          }
+        );
+      };
+      
+      // Start the breathing cycle
+      breatheCycle();
+    });
     
-          // Update content scenes
-          for (let i = 1; i <= 4; i++) {
-            const modelContainer = document.querySelectorAll('.model-container')[i-1];
-            const width = modelContainer ? modelContainer.offsetWidth : window.innerWidth / 2;
-            const height = modelContainer ? modelContainer.offsetHeight : window.innerHeight;
+    // Enhanced sleeve movement during breathing
+    // Left sleeve gentle movement
+    animateSleeveDuringBreathing(bones, BONE_MAPPING.LEFT_ARM, "left");
     
-            if (cameras[i]) {
-              cameras[i].aspect = width / height;
-              cameras[i].updateProjectionMatrix();
-            }
-            if (renderers[i]) {
-              renderers[i].setSize(width, height);
-            }
+    // Right sleeve gentle movement
+    animateSleeveDuringBreathing(bones, BONE_MAPPING.RIGHT_ARM, "right");
+    
+    // Additional subtle shoulder movements
+    const leftShoulder = bones[BONE_MAPPING.LEFT_SHOULDER];
+    const rightShoulder = bones[BONE_MAPPING.RIGHT_SHOULDER];
+    
+    if (leftShoulder && rightShoulder) {
+      const origLeftRotation = {
+        x: leftShoulder.rotation.x,
+        y: leftShoulder.rotation.y,
+        z: leftShoulder.rotation.z
+      };
+      
+      const origRightRotation = {
+        x: rightShoulder.rotation.x,
+        y: rightShoulder.rotation.y,
+        z: rightShoulder.rotation.z
+      };
+      
+      // Animate shoulders with more natural movement
+      const animateShoulders = () => {
+        // Enhanced range for more visible movement
+        const rangeX = 0.015;
+        const rangeY = 0.01;
+        const rangeZ = 0.02;
+        
+        // Left shoulder movement
+        animateBoneRotation(leftShoulder, 
+          { ...origLeftRotation },
+          { 
+            x: origLeftRotation.x + (Math.random() * rangeX * 2 - rangeX),
+            y: origLeftRotation.y + (Math.random() * rangeY * 2 - rangeY),
+            z: origLeftRotation.z + (Math.random() * rangeZ * 2 - rangeZ)
+          }, 
+          3.0, // Longer duration for smoother movement
+          () => {
+            setTimeout(animateShoulders, Math.random() * 1000 + 500); // Random timing for natural feel
           }
+        );
+        
+        // Right shoulder movement slightly out of sync
+        setTimeout(() => {
+          animateBoneRotation(rightShoulder, 
+            { ...origRightRotation },
+            { 
+              x: origRightRotation.x + (Math.random() * rangeX * 2 - rangeX),
+              y: origRightRotation.y + (Math.random() * rangeY * 2 - rangeY),
+              z: origRightRotation.z + (Math.random() * rangeZ * 2 - rangeZ)
+            }, 
+            3.0,
+            null
+          );
+        }, 500); // Slight delay for natural asymmetry
+      };
+      
+      animateShoulders();
+    }
+  }
+  
+  // Helper function for sleeve animations during breathing
+  function animateSleeveDuringBreathing(bones, armBones, side) {
+    const armBonesList = armBones.map(name => bones[name]).filter(Boolean);
+    if (armBonesList.length === 0) return;
+    
+    // Store original rotations
+    const origRotations = armBonesList.map(bone => ({
+      x: bone.rotation.x,
+      y: bone.rotation.y,
+      z: bone.rotation.z
+    }));
+    
+    // Create a continuous gentle wave-like motion in the sleeves
+    const animateSleeve = () => {
+      // Animate each bone in sequence for a ripple effect
+      armBonesList.forEach((bone, i) => {
+        const orig = origRotations[i];
+        
+        // Direction multiplier (opposite for left/right arms)
+        const dir = side === "left" ? 1 : -1;
+        
+        // Amplitude increases down the arm
+        const amplitude = 0.015 + (i * 0.01);
+        
+        // Phase offset based on bone position
+        const phaseOffset = i * 200; 
+        
+        setTimeout(() => {
+          // First movement
+          animateBoneRotation(bone,
+            { ...orig },
+            { 
+              x: orig.x + (Math.random() * 0.01 - 0.005),
+              y: orig.y + (Math.random() * 0.01 - 0.005),
+              z: orig.z + (dir * amplitude)
+            },
+            1.5 + (Math.random() * 0.5), // Slightly randomized timing
+            () => {
+              // Return
+              animateBoneRotation(bone,
+                { 
+                  x: orig.x + (Math.random() * 0.01 - 0.005),
+                  y: orig.y + (Math.random() * 0.01 - 0.005),
+                  z: orig.z + (dir * amplitude)
+                },
+                { 
+                  x: orig.x,
+                  y: orig.y,
+                  z: orig.z - (dir * amplitude * 0.7)
+                },
+                1.5,
+                () => {
+                  // Back to original with slight overshoot
+                  animateBoneRotation(bone,
+                    { 
+                      x: orig.x,
+                      y: orig.y,
+                      z: orig.z - (dir * amplitude * 0.7)
+                    },
+                    { ...orig },
+                    1.8,
+                    null
+                  );
+                }
+              );
+            }
+          );
+        }, phaseOffset);
+      });
+      
+      // Repeat the animation with slight random delay
+      setTimeout(animateSleeve, 5000 + (Math.random() * 1000));
+    };
+    
+    // Start the animation
+    animateSleeve();
+  }
+  
+  // Animation function for slide transitions
+  function animateSlideTransition(direction) {
+    if (!shirtModels[currentSlide] || !boneCaches[currentSlide]) return;
+    
+    // Get bones for current model
+    const bones = boneCaches[currentSlide];
+    
+    // Left and right sleeve bones
+    const leftShoulderBone = bones[BONE_MAPPING.LEFT_SHOULDER];
+    const rightShoulderBone = bones[BONE_MAPPING.RIGHT_SHOULDER];
+    
+    const leftArmBones = BONE_MAPPING.LEFT_ARM.map(name => bones[name]).filter(Boolean);
+    const rightArmBones = BONE_MAPPING.RIGHT_ARM.map(name => bones[name]).filter(Boolean);
+    
+    // Dramatically enhanced animation based on direction
+    if (direction === 'next') { // Sliding right to left
+      // Air pushing sleeves to the left - enhanced amplitude
+      
+      // Left sleeve/shoulder movements with stronger effect
+      if (leftShoulderBone) {
+        const origRotation = {
+          x: leftShoulderBone.rotation.x,
+          y: leftShoulderBone.rotation.y,
+          z: leftShoulderBone.rotation.z
+        };
+        
+        // Shoulder moves back with more force
+        animateBoneRotation(
+          leftShoulderBone,
+          origRotation,
+          { x: origRotation.x - 0.12, y: origRotation.y - 0.05, z: origRotation.z - 0.25 }, // Increased values
+          0.4,
+          () => {
+            // Then forward with more dramatic force
+            animateBoneRotation(
+              leftShoulderBone,
+              { x: origRotation.x - 0.12, y: origRotation.y - 0.05, z: origRotation.z - 0.25 },
+              { x: origRotation.x + 0.08, y: origRotation.y + 0.03, z: origRotation.z + 0.15 }, // Increased values
+              0.3,
+              () => {
+                // Return to original position with slight oscillation
+                animateBoneRotation(
+                  leftShoulderBone,
+                  { x: origRotation.x + 0.08, y: origRotation.y + 0.03, z: origRotation.z + 0.15 },
+                  { x: origRotation.x - 0.03, y: origRotation.y - 0.01, z: origRotation.z - 0.05 },
+                  0.2,
+                  () => {
+                    // Final settling
+                    animateBoneRotation(
+                      leftShoulderBone,
+                      { x: origRotation.x - 0.03, y: origRotation.y - 0.01, z: origRotation.z - 0.05 },
+                      origRotation,
+                      0.3
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+      
+      // Arm segments with enhanced staggered timing and stronger effect
+      leftArmBones.forEach((bone, i) => {
+        if (!bone) return;
+        
+        const origRotation = {
+          x: bone.rotation.x,
+          y: bone.rotation.y,
+          z: bone.rotation.z
+        };
+        
+        // Delay increases down the arm
+        const delay = 0.1 + (i * 0.07); 
+        
+        // Amplitude increases down the arm for better "flutter" effect
+        const amplitude = 0.18 + (i * 0.08); // Increased for more visible movement
+        
+        setTimeout(() => {
+          // Initial backward movement with more force
+          animateBoneRotation(
+            bone,
+            origRotation,
+            { x: origRotation.x - 0.05, y: origRotation.y - 0.03, z: origRotation.z - amplitude },
+            0.3,
+            () => {
+              // Forward swing with more energy
+              animateBoneRotation(
+                bone,
+                { x: origRotation.x - 0.05, y: origRotation.y - 0.03, z: origRotation.z - amplitude },
+                { x: origRotation.x + 0.04, y: origRotation.y + 0.02, z: origRotation.z + (amplitude * 0.7) },
+                0.25,
+                () => {
+                  // Secondary oscillation for cloth-like behavior
+                  animateBoneRotation(
+                    bone,
+                    { x: origRotation.x + 0.04, y: origRotation.y + 0.02, z: origRotation.z + (amplitude * 0.7) },
+                    { x: origRotation.x - 0.02, y: origRotation.y - 0.01, z: origRotation.z - (amplitude * 0.3) },
+                    0.2,
+                    () => {
+                      // Return to original
+                      animateBoneRotation(
+                        bone,
+                        { x: origRotation.x - 0.02, y: origRotation.y - 0.01, z: origRotation.z - (amplitude * 0.3) },
+                        origRotation,
+                        0.3
+                      );
+                    }
+                  );
+                }
+              );
+            }
+          );
+        }, delay * 1000);
+      });
+      
+      // Right sleeve/shoulder enhanced movements
+      if (rightShoulderBone) {
+        const origRotation = {
+          x: rightShoulderBone.rotation.x,
+          y: rightShoulderBone.rotation.y,
+          z: rightShoulderBone.rotation.z
+        };
+        
+        // Right shoulder moves in similar pattern but with enhanced motion
+        animateBoneRotation(
+          rightShoulderBone,
+          origRotation,
+          { x: origRotation.x - 0.06, y: origRotation.y - 0.02, z: origRotation.z + 0.18 }, // Increased values
+          0.4,
+          () => {
+            animateBoneRotation(
+              rightShoulderBone,
+              { x: origRotation.x - 0.06, y: origRotation.y - 0.02, z: origRotation.z + 0.18 },
+              { x: origRotation.x + 0.04, y: origRotation.y + 0.02, z: origRotation.z - 0.12 }, // Increased values
+              0.3,
+              () => {
+                // Add oscillation for more natural cloth movement
+                animateBoneRotation(
+                  rightShoulderBone,
+                  { x: origRotation.x + 0.04, y: origRotation.y + 0.02, z: origRotation.z - 0.12 },
+                  { x: origRotation.x - 0.02, y: origRotation.y - 0.01, z: origRotation.z + 0.05 },
+                  0.2,
+                  () => {
+                    animateBoneRotation(
+                      rightShoulderBone,
+                      { x: origRotation.x - 0.02, y: origRotation.y - 0.01, z: origRotation.z + 0.05 },
+                      origRotation,
+                      0.3
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+      
+      // Right arm segments with enhanced staggered timing
+      rightArmBones.forEach((bone, i) => {
+        if (!bone) return;
+        
+        const origRotation = {
+          x: bone.rotation.x,
+          y: bone.rotation.y,
+          z: bone.rotation.z
+        };
+        
+        // Similar delay pattern as left arm
+        const delay = 0.12 + (i * 0.07);
+        
+        // Enhanced amplitude for better visibility
+        const amplitude = 0.15 + (i * 0.07);
+        
+        setTimeout(() => {
+          // Initial backward movement with more force
+          animateBoneRotation(
+            bone,
+            origRotation,
+            { x: origRotation.x - 0.04, y: origRotation.y - 0.02, z: origRotation.z + amplitude },
+            0.3,
+            () => {
+              // Forward swing with more energy
+              animateBoneRotation(
+                bone,
+                { x: origRotation.x - 0.04, y: origRotation.y - 0.02, z: origRotation.z + amplitude },
+                { x: origRotation.x + 0.03, y: origRotation.y + 0.02, z: origRotation.z - (amplitude * 0.6) },
+                0.25,
+                () => {
+                  // Secondary oscillation for cloth-like behavior
+                  animateBoneRotation(
+                    bone,
+                    { x: origRotation.x + 0.03, y: origRotation.y + 0.02, z: origRotation.z - (amplitude * 0.6) },
+                    { x: origRotation.x - 0.01, y: origRotation.y - 0.01, z: origRotation.z + (amplitude * 0.25) },
+                    0.2,
+                    () => {
+                      // Return to original
+                      animateBoneRotation(
+                        bone,
+                        { x: origRotation.x - 0.01, y: origRotation.y - 0.01, z: origRotation.z + (amplitude * 0.25) },
+                        origRotation,
+                        0.3
+                      );
+                    }
+                  );
+                }
+              );
+            }
+          );
+        }, delay * 1000);
+      });
+      
+    } else { // Sliding left to right - reversed and enhanced motion
+      // Air pushing sleeves to the right
+      
+      // Left sleeve enhanced movements
+      if (leftShoulderBone) {
+        const origRotation = {
+          x: leftShoulderBone.rotation.x,
+          y: leftShoulderBone.rotation.y,
+          z: leftShoulderBone.rotation.z
+        };
+        
+        // Left shoulder moves in enhanced opposite direction
+        animateBoneRotation(
+          leftShoulderBone,
+          origRotation,
+          { x: origRotation.x - 0.08, y: origRotation.y + 0.03, z: origRotation.z + 0.2 }, // Increased values
+          0.4,
+          () => {
+            animateBoneRotation(
+              leftShoulderBone,
+              { x: origRotation.x - 0.08, y: origRotation.y + 0.03, z: origRotation.z + 0.2 },
+              { x: origRotation.x + 0.05, y: origRotation.y - 0.02, z: origRotation.z - 0.15 }, // Increased values
+              0.3,
+              () => {
+                // Add oscillation for more realistic cloth physics
+                animateBoneRotation(
+                  leftShoulderBone,
+                  { x: origRotation.x + 0.05, y: origRotation.y - 0.02, z: origRotation.z - 0.15 },
+                  { x: origRotation.x - 0.02, y: origRotation.y + 0.01, z: origRotation.z + 0.06 },
+                  0.2,
+                  () => {
+                    animateBoneRotation(
+                      leftShoulderBone,
+                      { x: origRotation.x - 0.02, y: origRotation.y + 0.01, z: origRotation.z + 0.06 },
+                      origRotation,
+                      0.3
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+      
+      // Left arm segments with enhanced motion
+      leftArmBones.forEach((bone, i) => {
+        if (!bone) return;
+        
+        const origRotation = {
+          x: bone.rotation.x,
+          y: bone.rotation.y,
+          z: bone.rotation.z
+        };
+        
+        const delay = 0.1 + (i * 0.07);
+        const amplitude = 0.15 + (i * 0.08); // Enhanced amplitude
+        
+        setTimeout(() => {
+          animateBoneRotation(
+            bone,
+            origRotation,
+            { x: origRotation.x - 0.05, y: origRotation.y + 0.02, z: origRotation.z + amplitude },
+            0.3,
+            () => {
+              animateBoneRotation(
+                bone,
+                { x: origRotation.x - 0.05, y: origRotation.y + 0.02, z: origRotation.z + amplitude },
+                { x: origRotation.x + 0.04, y: origRotation.y - 0.02, z: origRotation.z - (amplitude * 0.6) },
+                0.25,
+                () => {
+                  // Add secondary oscillation for fabric-like behavior
+                  animateBoneRotation(
+                    bone,
+                    { x: origRotation.x + 0.04, y: origRotation.y - 0.02, z: origRotation.z - (amplitude * 0.6) },
+                    { x: origRotation.x - 0.02, y: origRotation.y + 0.01, z: origRotation.z + (amplitude * 0.25) },
+                    0.2,
+                    () => {
+                      animateBoneRotation(
+                        bone,
+                        { x: origRotation.x - 0.02, y: origRotation.y + 0.01, z: origRotation.z + (amplitude * 0.25) },
+                        origRotation,
+                        0.3
+                      );
+                    }
+                  );
+                }
+              );
+            }
+          );
+        }, delay * 1000);
+      });
+      
+      // Right sleeve enhanced movements
+      if (rightShoulderBone) {
+        const origRotation = {
+          x: rightShoulderBone.rotation.x,
+          y: rightShoulderBone.rotation.y,
+          z: rightShoulderBone.rotation.z
+        };
+        
+        // Right shoulder with stronger enhanced movement
+        animateBoneRotation(
+          rightShoulderBone,
+          origRotation,
+          { x: origRotation.x - 0.1, y: origRotation.y + 0.04, z: origRotation.z - 0.25 }, // Increased values
+          0.4,
+          () => {
+            animateBoneRotation(
+              rightShoulderBone,
+              { x: origRotation.x - 0.1, y: origRotation.y + 0.04, z: origRotation.z - 0.25 },
+              { x: origRotation.x + 0.06, y: origRotation.y - 0.02, z: origRotation.z + 0.18 }, // Increased values
+              0.3,
+              () => {
+                // Add oscillation for realistic cloth physics
+                animateBoneRotation(
+                  rightShoulderBone,
+                  { x: origRotation.x + 0.06, y: origRotation.y - 0.02, z: origRotation.z + 0.18 },
+                  { x: origRotation.x - 0.03, y: origRotation.y + 0.01, z: origRotation.z - 0.08 },
+                  0.2,
+                  () => {
+                    animateBoneRotation(
+                      rightShoulderBone,
+                      { x: origRotation.x - 0.03, y: origRotation.y + 0.01, z: origRotation.z - 0.08 },
+                      origRotation,
+                      0.3
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+      
+      // Right arm segments with enhanced motion
+      rightArmBones.forEach((bone, i) => {
+        if (!bone) return;
+        
+        const origRotation = {
+          x: bone.rotation.x,
+          y: bone.rotation.y,
+          z: bone.rotation.z
+        };
+        
+        const delay = 0.12 + (i * 0.07);
+        const amplitude = 0.18 + (i * 0.09); // Enhanced amplitude for visibility
+        
+        setTimeout(() => {
+          animateBoneRotation(
+            bone,
+            origRotation,
+            { x: origRotation.x - 0.06, y: origRotation.y + 0.03, z: origRotation.z - amplitude },
+            0.3,
+            () => {
+              animateBoneRotation(
+                bone,
+                { x: origRotation.x - 0.06, y: origRotation.y + 0.03, z: origRotation.z - amplitude },
+                { x: origRotation.x + 0.05, y: origRotation.y - 0.02, z: origRotation.z + (amplitude * 0.7) },
+                0.25,
+                () => {
+                  // Add secondary oscillation for fabric-like behavior
+                  animateBoneRotation(
+                    bone,
+                    { x: origRotation.x + 0.05, y: origRotation.y - 0.02, z: origRotation.z + (amplitude * 0.7) },
+                    { x: origRotation.x - 0.03, y: origRotation.y + 0.01, z: origRotation.z - (amplitude * 0.3) },
+                    0.2,
+                    () => {
+                      animateBoneRotation(
+                        bone,
+                        { x: origRotation.x - 0.03, y: origRotation.y + 0.01, z: origRotation.z - (amplitude * 0.3) },
+                        origRotation,
+                        0.3
+                      );
+                    }
+                  );
+                }
+              );
+            }
+          );
+        }, delay * 1000);
+      });
+    }
+    
+    // Enhanced movement to spine/body for a more natural reaction
+    const spineBones = BONE_MAPPING.SPINE.map(name => bones[name]).filter(Boolean);
+    spineBones.forEach((bone, i) => {
+      if (!bone) return;
+      
+      const origRotation = {
+        x: bone.rotation.x,
+        y: bone.rotation.y,
+        z: bone.rotation.z
+      };
+      
+      // Enhanced twist in the direction of movement
+      const twist = direction === 'next' ? -0.025 : 0.025; // Increased for visibility
+      const delay = 0.1 + (i * 0.03);
+      
+      setTimeout(() => {
+        animateBoneRotation(
+          bone,
+          origRotation,
+          { x: origRotation.x + (twist * 0.2), y: origRotation.y + twist, z: origRotation.z },
+          0.3,
+          () => {
+            // Add oscillation for more natural movement
+            animateBoneRotation(
+              bone,
+              { x: origRotation.x + (twist * 0.2), y: origRotation.y + twist, z: origRotation.z },
+              { x: origRotation.x - (twist * 0.1), y: origRotation.y - (twist * 0.5), z: origRotation.z },
+              0.25,
+              () => {
+                animateBoneRotation(
+                  bone,
+                  { x: origRotation.x - (twist * 0.1), y: origRotation.y - (twist * 0.5), z: origRotation.z },
+                  origRotation,
+                  0.4
+                );
+              }
+            );
+          }
+        );
+      }, delay * 1000);
+    });
+    
+    // Add torso/chest movement for improved cloth physics
+    const chestBone = bones[BONE_MAPPING.CHEST];
+    if (chestBone) {
+      const origRotation = {
+        x: chestBone.rotation.x,
+        y: chestBone.rotation.y,
+        z: chestBone.rotation.z
+      };
+      
+      // Movement follows direction
+      const rotAmount = direction === 'next' ? -0.03 : 0.03;
+      
+      // Chest twists slightly with movement
+      animateBoneRotation(
+        chestBone,
+        origRotation,
+        { x: origRotation.x, y: origRotation.y + rotAmount, z: origRotation.z },
+        0.35,
+        () => {
+          animateBoneRotation(
+            chestBone,
+            { x: origRotation.x, y: origRotation.y + rotAmount, z: origRotation.z },
+            origRotation,
+            0.55
+          );
         }
+      );
+    }
+  }
+
+  // Helper function to animate bone rotation with improved easing
+  function animateBoneRotation(bone, startRotation, endRotation, duration, callback) {
+    const startTime = Date.now();
     
-        function animate() {
-          requestAnimationFrame(animate);
+    function updateRotation() {
+      const elapsedTime = (Date.now() - startTime) / 1000; // Convert to seconds
+      const progress = Math.min(elapsedTime / duration, 1);
+      
+      // Apply enhanced easing for more natural cloth movement
+      // Custom easing function that mimics cloth physics better
+      const easedProgress = customClothEasing(progress);
+      
+      // Interpolate rotation values
+      bone.rotation.x = startRotation.x + (endRotation.x - startRotation.x) * easedProgress;
+      bone.rotation.y = startRotation.y + (endRotation.y - startRotation.y) * easedProgress;
+      bone.rotation.z = startRotation.z + (endRotation.z - startRotation.z) * easedProgress;
+      
+      // Continue animation until complete
+      if (progress < 1) {
+        requestAnimationFrame(updateRotation);
+      } else if (callback) {
+        // Execute callback when animation completes
+        callback();
+      }
+    }
     
-          // Render all scenes (no automatic rotation for home model)
-          for (let i = 0; i < scenes.length; i++) {
-            if (renderers[i] && cameras[i] && scenes[i]) {
-              renderers[i].render(scenes[i], cameras[i]);
-            }
-          }
+    // Start the animation
+    updateRotation();
+  }
+
+  // Custom easing function that better mimics cloth physics
+  function customClothEasing(t) {
+    // Overshooting elastic easing - mimics how fabric overshoots and settles
+    if (t < 0.5) {
+      // Accelerate in
+      return 0.5 * (1 - Math.cos(t * Math.PI));
+    } else {
+      // Add slight oscillation on the way out
+      const p = (t - 0.5) * 2; // normalize to 0-1 range
+      return 0.5 + 0.5 * (Math.sin(p * Math.PI) * Math.exp(-p * 3));
+    }
+  }
+
+  function fitCameraToModel(model, camera) {
+    // Center and fit camera to model bounding box
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const fov = camera.fov * (Math.PI / 180);
+    const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
+    camera.position.set(center.x, center.y, center.z + cameraDist);
+    camera.lookAt(center);
+  }
+
+  // Event handlers and navigation
+  function setupDragEvents() {
+  const container = document.getElementById('scroll-container');
+  const heroSection = document.getElementById('hero-section');
+  
+  // Pause auto swipe on mouse enter
+  heroSection.addEventListener('mouseenter', () => {
+    pauseAutoSwipe();
+  });
+  
+  // Resume auto swipe on mouse leave
+  heroSection.addEventListener('mouseleave', () => {
+    if (!isDragging) {
+      resumeAutoSwipe();
+    }
+  });
+  
+  container.addEventListener('pointerdown', (ev) => {
+    if (isScrolling || transitionInProgress) return;
+    pauseAutoSwipe();
+    isDragging = true;
+    startX = ev.clientX;
+    dragDeltaX = 0;
+    container.style.transition = 'none';
+    ev.target.setPointerCapture(ev.pointerId);
+  });
+  
+  document.addEventListener('pointermove', (ev) => {
+    if (!isDragging) return;
+    ev.preventDefault();
+    dragDeltaX = ev.clientX - startX;
+    const percentChange = (dragDeltaX / window.innerWidth) * 20;
+    const translate = -currentSlide * 20 + percentChange;
+    container.style.transform = `translateX(${translate}%)`;
+  }, { passive: false });
+  
+  document.addEventListener('pointerup', (ev) => {
+    if (!isDragging) return;
+    isDragging = false;
+    container.style.transition = 'transform 0.8s cubic-bezier(0.645,0.045,0.355,1)';
+    
+    const threshold = window.innerWidth * 0.15;
+    previousSlide = currentSlide;
+    
+    let direction = null;
+    if (dragDeltaX < -threshold && currentSlide < 4) {
+      currentSlide++;
+      direction = 'next';
+    }
+    else if (dragDeltaX > threshold && currentSlide > 0) {
+      currentSlide--;
+      direction = 'prev';
+    }
+    
+    scrollToSlide(currentSlide);
+    updateActiveDot();
+    
+    if (direction) {
+      animateSlideTransition(direction);
+    }
+    
+    isScrolling = true;
+    transitionInProgress = true;
+    setTimeout(() => {
+      isScrolling = false;
+      transitionInProgress = false;
+    }, 900);
+    
+    dragDeltaX = 0;
+    
+    // Resume auto swipe after interaction with delay
+    setTimeout(() => {
+      resumeAutoSwipe();
+    }, autoSwipeDelay * 2);
+  });
+  
+  document.addEventListener('pointercancel', (ev) => {
+    if (!isDragging) return;
+    isDragging = false;
+    container.style.transition = 'transform 0.8s cubic-bezier(0.645,0.045,0.355,1)';
+    scrollToSlide(currentSlide);
+    updateActiveDot();
+    isScrolling = true;
+    setTimeout(() => { isScrolling = false; }, 900);
+    dragDeltaX = 0;
+    resumeAutoSwipe();
+  });
+}
+
+function setupProgressDots() {
+  const dots = document.querySelectorAll('.progress-dot');
+  dots.forEach(dot => {
+    dot.addEventListener('click', () => {
+      if (isScrolling || transitionInProgress) return;
+      
+      const slideIndex = parseInt(dot.getAttribute('data-slide'));
+      if (slideIndex === currentSlide) return;
+      
+      previousSlide = currentSlide;
+      
+      // Determine direction for animation
+      const direction = slideIndex > currentSlide ? 'next' : 'prev';
+      
+      currentSlide = slideIndex;
+      scrollToSlide(currentSlide);
+      updateActiveDot();
+      
+      // Animate sleeves based on direction
+      animateSlideTransition(direction);
+      
+      isScrolling = true;
+      transitionInProgress = true;
+      setTimeout(() => {
+        isScrolling = false;
+        transitionInProgress = false;
+      }, 900);
+      
+      // Reset auto swipe after manual navigation
+      resetAutoSwipe();
+    });
+  });
+}
+
+  function scrollToSlide(index) {
+    const scrollContainer = document.getElementById('scroll-container');
+    const translateX = -index * 20;
+    scrollContainer.style.transform = `translateX(${translateX}%)`;
+  }
+
+  function updateActiveDot() {
+    const dots = document.querySelectorAll('.progress-dot');
+    dots.forEach((dot, idx) => {
+      if (idx === currentSlide) dot.classList.add('active');
+      else dot.classList.remove('active');
+    });
+  }
+
+  function onWindowResizeHero() {
+    // Resize cameras and renderers
+    // Home
+    if (cameras[0]) {
+      cameras[0].aspect = window.innerWidth / window.innerHeight;
+      cameras[0].updateProjectionMatrix();
+    }
+    if (renderers[0]) renderers[0].setSize(window.innerWidth, window.innerHeight);
+    
+    // Content slides
+    for (let i = 1; i <= 4; i++) {
+      const modelContainer = document.querySelectorAll('.model-container')[i-1];
+      const width = modelContainer ? modelContainer.offsetWidth : window.innerWidth / 2;
+      const height = modelContainer ? modelContainer.offsetHeight : window.innerHeight;
+      
+      if (cameras[i]) { 
+        cameras[i].aspect = width / height; 
+        cameras[i].updateProjectionMatrix();
+      }
+      if (renderers[i]) renderers[i].setSize(width, height);
+      
+      // Re-fit camera to model
+      if (shirtModels[i]) {
+        fitCameraToModel(shirtModels[i], cameras[i]);
+      }
+    }
+    
+    scrollToSlide(currentSlide);
+  }
+
+  function animateHero() {
+    requestAnimationFrame(animateHero);
+    
+    const delta = clock.getDelta();
+    
+    // Update all mixers
+    for (let i = 0; i < mixers.length; i++) {
+      if (mixers[i]) {
+        mixers[i].update(delta);
+      }
+    }
+    
+    // Render all scenes
+    for (let i = 0; i < scenes.length; i++) {
+      if (renderers[i] && cameras[i] && scenes[i]) {
+        renderers[i].render(scenes[i], cameras[i]);
+      }
+    }
+  }
+
+  // Initialize on load
+  window.onload = function() {
+  initHeroCarousel();
+  setTimeout(() => {
+    animateHomeSlideText();
+    addTextHoverEffects();
+  }, 500);
+  // SCROLL TO MAIN PAGE: scroll arrow or "Get Started" button - WITH NULL CHECK
+  const heroGetStartedBtn = document.getElementById('hero-get-started');
+  if (heroGetStartedBtn) {
+    heroGetStartedBtn.onclick = () => {
+      document.getElementById('main-section').scrollIntoView({behavior: 'smooth'});
+    };
+  }
+  
+  // Also scroll down when user scrolls wheel at last slide
+  let lastWheel = 0;
+  const heroSection = document.getElementById('hero-section');
+  if (heroSection) {
+    heroSection.addEventListener('wheel', function(e) {
+      if (currentSlide === 4 && e.deltaY > 0) {
+        if (Date.now() - lastWheel > 800) {
+          document.getElementById('main-section').scrollIntoView({behavior: 'smooth'});
+          lastWheel = Date.now();
         }
+      }
+    });
+  }
+  
+  // Initialize GSAP animation for video section
+  initVideoAnimation();
+  
+  // Add product filter functionality
+  const categoryButtons = document.querySelectorAll('.category-button');
+  const productCards = document.querySelectorAll('.product-card');
+  
+  categoryButtons.forEach(button => {
+    button.addEventListener('click', function() {
+      // Remove active class from all buttons
+      categoryButtons.forEach(btn => btn.classList.remove('active'));
+      
+      // Add active class to clicked button
+      this.classList.add('active');
+      
+      // Get selected category
+      const category = this.getAttribute('data-category');
+      
+      // Show/hide products based on category
+      productCards.forEach(card => {
+        if (category === 'all' || card.getAttribute('data-category') === category) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+  });
+  
+  // Testimonial carousel functionality
+  const testimonialCarousel = document.getElementById('testimonials-carousel');
+  const testimonialCards = document.querySelectorAll('.testimonial-card');
+  const dots = document.querySelectorAll('.carousel-dot');
+  const prevBtn = document.getElementById('testimonial-prev');
+  const nextBtn = document.getElementById('testimonial-next');
+  let currentTestimonial = 0;
+  
+  function updateTestimonialCarousel() {
+    // Update carousel position
+    testimonialCarousel.style.transform = `translateX(-${currentTestimonial * (380 + 30)}px)`;
     
-        // Initialize when page loads
-        window.onload = init;
-      </script>
+    // Update dots
+    dots.forEach((dot, idx) => {
+      if (idx === currentTestimonial) dot.classList.add('active');
+      else dot.classList.remove('active');
+    });
+    
+    // Update active card
+    testimonialCards.forEach((card, idx) => {
+      if (idx === currentTestimonial) card.classList.add('active');
+      else card.classList.remove('active');
+    });
+  }
+  
+  if (prevBtn && nextBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (currentTestimonial > 0) {
+        currentTestimonial--;
+        updateTestimonialCarousel();
+      }
+    });
+    
+    nextBtn.addEventListener('click', () => {
+      if (currentTestimonial < testimonialCards.length - 1) {
+        currentTestimonial++;
+        updateTestimonialCarousel();
+      }
+    });
+  }
+  
+  if (dots.length > 0) {
+    dots.forEach((dot, idx) => {
+      dot.addEventListener('click', () => {
+        currentTestimonial = idx;
+        updateTestimonialCarousel();
+      });
+    });
+  }
+  
+  // Video modal - WITH NULL CHECKS
+  const contactVideo = document.getElementById('contact-video');
+  const videoModal = document.getElementById('video-modal');
+  const modalVideo = document.getElementById('modal-video');
+  const closeModal = document.querySelector('.video-modal-close');
+  
+  if (contactVideo && videoModal && modalVideo && closeModal) {
+    contactVideo.addEventListener('click', () => {
+      videoModal.style.display = 'flex';
+      modalVideo.src = contactVideo.querySelector('source').src;
+      modalVideo.play();
+    });
+    
+    closeModal.addEventListener('click', () => {
+      videoModal.style.display = 'none';
+      modalVideo.pause();
+    });
+    
+    // Also close modal when clicking outside the video
+    videoModal.addEventListener('click', (e) => {
+      if (e.target === videoModal) {
+        videoModal.style.display = 'none';
+        modalVideo.pause();
+      }
+    });
+  }
+};
+
+  // GSAP Video Animation Function
+  function initVideoAnimation() {
+  const videoWrapper = document.getElementById('video-wrapper');
+  const videoContent = document.getElementById('video-content');
+  const videoSection = document.getElementById('video-showcase');
+
+  // Set initial state
+  gsap.set(videoWrapper, {
+    width: "30vw",
+    height: "40vh",
+    borderRadius: "15px",
+    left: "10vw",
+    top: "10vh"
+  });
+
+  gsap.set(videoContent, {
+    opacity: 1,
+    y: 0
+  });
+
+  // Create the timeline
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: videoSection,
+      start: "top 20%", 
+      end: "+=150%", 
+      scrub: true,
+      pin: true,
+      pinSpacing: true,
+      markers: false,
+      onEnter: () => {
+        videoSection.style.visibility = 'visible';
+      }
+    }
+  });
+
+  // The animation sequence - FIXED CENTERING
+  tl.to(videoWrapper, {
+    borderRadius: "25px",
+    width: "35vw",
+    height: "45vh",
+    left: "5vw",
+    top: "15vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "40% 20% 15% 35% / 25% 20% 30% 25%", // Organic shape
+    width: "45vw",
+    height: "55vh",
+    left: "0vw",
+    top: "20vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "65% 35% 45% 55% / 40% 50% 50% 60%", // More organic
+    width: "50vw",
+    height: "60vh",
+    left: "5vw",
+    top: "15vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "70% 30% 60% 40% / 30% 60% 40% 70%", // Even more organic
+    width: "55vw",
+    height: "65vh",
+    left: "10vw",
+    top: "12vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "55% 45% 65% 35% / 45% 45% 55% 55%",
+    width: "65vw",
+    height: "70vh",
+    left: "12vw",
+    top: "10vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "30% 30% 30% 30%", // Starting to become normal
+    width: "75vw",
+    height: "75vh",
+    left: "12.5vw",
+    top: "5vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  })
+  .to(videoWrapper, {
+    borderRadius: "15px", // Back to normal
+    width: "90vw",
+    height: "75vh",
+    left: "50%", // Changed from 5vw to 50%
+    x: "-50%", // Added transform to truly center it
+    top: "10vh",
+    duration: 0.8,
+    ease: "power1.inOut"
+  });
+
+  // Fade out content as the video expands
+  tl.to(videoContent, {
+    opacity: 0,
+    y: "-20vh",
+    duration: 4,
+    ease: "power2.inOut"
+  }, 0); // Start at the beginning of the timeline
+
+  // Handle window resize
+  window.addEventListener('resize', () => {
+    // If at the end state, re-center the video
+    if (tl.scrollTrigger && tl.scrollTrigger.progress > 0.9) {
+      gsap.set(videoWrapper, {
+        left: "50%",
+        x: "-50%"
+      });
+    }
+  });
+}
+function animateHomeSlideText() {
+  const leftText = document.querySelector('.left-text');
+  const rightText = document.querySelector('.right-text');
+  
+  if (!leftText || !rightText) return;
+  
+  // Store original text for reference
+  const leftOriginalText = leftText.textContent;
+  const rightOriginalText = rightText.textContent;
+  
+  // Apply initial bouncy entrance animation
+  gsap.fromTo(leftText,
+    {
+      y: 100,
+      opacity: 0,
+      scale: 0.8,
+      rotationX: -30
+    },
+    {
+      y: 0,
+      opacity: 1,
+      scale: 1,
+      rotationX: 0,
+      duration: 1.5,
+      delay: 0.3,
+      ease: "back.out(1.7)",
+      onComplete: function() {
+        // Add continuous subtle floating animation after entrance
+        gsap.to(leftText, {
+          y: -5,
+          duration: 3,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut"
+        });
+      }
+    }
+  );
+  
+  gsap.fromTo(rightText,
+    {
+      y: 100,
+      opacity: 0,
+      scale: 0.8,
+      rotationX: 30
+    },
+    {
+      y: 0,
+      opacity: 1,
+      scale: 1,
+      rotationX: 0,
+      duration: 1.5,
+      delay: 0.6,
+      ease: "back.out(1.7)",
+      onComplete: function() {
+        // Add continuous subtle floating animation after entrance
+        gsap.to(rightText, {
+          y: -5,
+          duration: 3,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          delay: 0.5 // Slight offset for more natural feel
+        });
+      }
+    }
+  );
+  
+  // Add a subtle glow pulse effect
+  gsap.to([leftText, rightText], {
+    textShadow: "0 0 20px rgba(255, 255, 255, 0.5)",
+    duration: 2,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+    delay: 2 // Start after initial animation
+  });
+}
+
+// Add this function for when user hovers over the text - PRESERVES ORIGINAL STYLING
+function addTextHoverEffects() {
+  const leftText = document.querySelector('.left-text');
+  const rightText = document.querySelector('.right-text');
+  
+  if (!leftText || !rightText) return;
+  
+  // Hover effect for left text
+  leftText.addEventListener('mouseenter', function() {
+    gsap.to(this, {
+      scale: 1.03,
+      duration: 0.4,
+      ease: "power2.out",
+      textShadow: "0 0 30px rgba(255, 255, 255, 0.8)"
+    });
+  });
+  
+  leftText.addEventListener('mouseleave', function() {
+    gsap.to(this, {
+      scale: 1,
+      duration: 0.4,
+      ease: "power2.in",
+      textShadow: "0 0 20px rgba(255, 255, 255, 0.5)"
+    });
+  });
+  
+  // Hover effect for right text
+  rightText.addEventListener('mouseenter', function() {
+    gsap.to(this, {
+      scale: 1.03,
+      duration: 0.4,
+      ease: "power2.out",
+      textShadow: "0 0 30px rgba(255, 255, 255, 0.8)"
+    });
+  });
+  
+  rightText.addEventListener('mouseleave', function() {
+    gsap.to(this, {
+      scale: 1,
+      duration: 0.4,
+      ease: "power2.in",
+      textShadow: "0 0 20px rgba(255, 255, 255, 0.5)"
+    });
+  });
+}
+function startAutoSwipe() {
+  if (autoSwipeInterval) clearInterval(autoSwipeInterval);
+  
+  autoSwipeInterval = setInterval(() => {
+    if (!isPaused && !transitionInProgress) {
+      previousSlide = currentSlide;
+      currentSlide = (currentSlide + 1) % 5; // 5 slides total (0-4)
+      
+      // Determine direction for animation
+      const direction = 'next';
+      
+      scrollToSlide(currentSlide);
+      updateActiveDot();
+      animateSlideTransition(direction);
+      
+      isScrolling = true;
+      transitionInProgress = true;
+      setTimeout(() => {
+        isScrolling = false;
+        transitionInProgress = false;
+      }, 900);
+    }
+  }, autoSwipeDelay);
+}
+
+// Function to pause auto swipe (for user interaction)
+function pauseAutoSwipe() {
+  isPaused = true;
+  if (autoSwipeInterval) {
+    clearInterval(autoSwipeInterval);
+  }
+}
+
+// Function to resume auto swipe
+function resumeAutoSwipe() {
+  isPaused = false;
+  startAutoSwipe();
+}
+
+// Function to reset and restart auto swipe (after user interaction)
+function resetAutoSwipe() {
+  pauseAutoSwipe();
+  setTimeout(() => {
+    resumeAutoSwipe();
+  }, autoSwipeDelay * 2); // Wait longer before resuming
+}
+</script>
 </body>
 </html>
